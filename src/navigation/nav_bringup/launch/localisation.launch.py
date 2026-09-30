@@ -38,6 +38,14 @@ def generate_launch_description():
         ],
     )
 
+    # ins velocity for the ekf, in the car frame and the type it takes
+    ins_twist_relay_node = Node(
+        package="nav_bringup",
+        executable="ins_twist_relay_node.py",
+        output="both",
+        parameters=[{"use_sim_time": use_sim_time}],
+    )
+
     slam_toolbox_node = LifecycleNode(
         package="slam_toolbox",
         executable="async_slam_toolbox_node",
@@ -111,6 +119,7 @@ def generate_launch_description():
             declare_log_level_cmd,
             declare_autostart_cmd,
             localisation_node,
+            ins_twist_relay_node,
             slam_toolbox_node,
             configure_event,
             activate_event,

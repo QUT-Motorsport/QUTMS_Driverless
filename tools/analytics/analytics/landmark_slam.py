@@ -19,8 +19,9 @@ class LandmarkSlamConfig:
     odom_yaw_per_rad: float = 0.02
     odom_floor_xy: float = 0.002  # minimum noise when stopped
     odom_floor_yaw: float = np.radians(0.02)
-    # heading from the ins, 0 to turn off. ins heading agrees with gnss to about 0.5 deg
+    # ins heading prior, 0 to turn off
     heading_sigma: float = np.radians(0.5)
+    heading_max_age: float = 1.0
     # measurement noise
     meas_sigma: float = 0.08
     meas_sigma_per_m: float = 0.005
@@ -231,14 +232,20 @@ class LandmarkEkfSlam:
         self.mu = np.r_[self.mu, lx, ly]
 
 
-def heading_gate(t, used):
-    """when the ins is using dual antenna heading"""
-    order = np.argsort(t)
-    t, used = np.asarray(t)[order], np.asarray(used)[order] > 0
+def heading_gate(t, used, max_age=1.0):
+    """latest heading status at or before a measurement"""
+    t, used = np.asarray(t), np.asarray(used, dtype=bool)
+    order = np.argsort(t, kind="stable")
+    t, used = t[order], used[order]
 
     def gate(times):
+        times = np.asarray(times)
+        if not len(t):
+            return np.zeros(times.shape, dtype=bool)
         idx = np.searchsorted(t, times, side="right") - 1
-        return (idx >= 0) & used[np.maximum(idx, 0)]
+        safe = np.maximum(idx, 0)
+        age = times - t[safe]
+        return (idx >= 0) & (age >= 0) & (age < max_age) & used[safe]
 
     return gate
 
@@ -246,7 +253,7 @@ def heading_gate(t, used):
 def run(cones: Cones, odom: PoseSource, cfg: LandmarkSlamConfig = LandmarkSlamConfig(), snapshot_period=0.5, heading_ok=None):
     """run slam over a bag, heading_ok says when to use the ins heading"""
     frame_t, inverse = np.unique(cones.t, return_inverse=True)
-    use_heading = heading_ok(frame_t) if heading_ok else np.full(len(frame_t), True)
+    use_heading = heading_ok(frame_t) if heading_ok else np.full(len(frame_t), False)
     ox, oy, oyaw, valid = odom.at(frame_t)
     mx, my, myaw = cones.mount
     bx, by, _ = compose((mx, my, myaw), (cones.x, cones.y, 0.0))
@@ -280,6 +287,8 @@ def run(cones: Cones, odom: PoseSource, cfg: LandmarkSlamConfig = LandmarkSlamCo
             wx, wy, _ = compose(first, (lm[:, 0], lm[:, 1], 0.0))
             snapshots.append((frame_t[k], np.c_[wx, wy]))
 
+    if first is None:
+        raise ValueError("no cone frames covered by odometry")
     lm = slam.landmarks()
     wx, wy, _ = compose(first, (lm[:, 0], lm[:, 1], 0.0))
     diag = np.diag(slam.P)[3:].reshape(-1, 2)

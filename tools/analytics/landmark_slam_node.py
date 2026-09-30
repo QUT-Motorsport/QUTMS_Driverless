@@ -28,7 +28,7 @@ from visualization_msgs.msg import Marker
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from analytics.geometry import compose, wrap  # noqa: E402
-from analytics.landmark_slam import LandmarkEkfSlam, LandmarkSlamConfig, _inverse  # noqa: E402
+from analytics.landmark_slam import LandmarkEkfSlam, LandmarkSlamConfig, _inverse, heading_gate  # noqa: E402
 from analytics.msgs import quat_yaw, stamp  # noqa: E402
 
 MAP_FRAME = "landmark_map"
@@ -91,7 +91,7 @@ class LandmarkSlamNode(Node):
         self.toolbox_first = None
         self.toolbox_last = None
         self.update_ms = deque(maxlen=200)
-        self.hdt_used_t = None  # last time the ins used dual antenna heading
+        self.heading_status = deque(maxlen=2000)
 
     def odom_callback(self, msg: Odometry):
         t = stamp(msg.header)
@@ -103,8 +103,7 @@ class LandmarkSlamNode(Node):
         self.process_pending()
 
     def ekf_nav_callback(self, msg: SbgEkfNav):
-        if msg.status.gps1_hdt_used:
-            self.hdt_used_t = stamp(msg.header)
+        self.heading_status.append((stamp(msg.header), bool(msg.status.gps1_hdt_used and msg.status.heading_valid)))
 
     def cones_callback(self, msg: ConeDetectionStamped):
         self.pending.append(msg)
@@ -148,7 +147,9 @@ class LandmarkSlamNode(Node):
         if self.prev is not None:
             self.slam.predict(compose(_inverse(self.prev), p))
         self.prev = p
-        if self.cfg.heading_sigma > 0 and self.hdt_used_t is not None and abs(t - self.hdt_used_t) < 1.0:
+        status = np.asarray(self.heading_status).reshape(-1, 2)
+        heading_valid = heading_gate(status[:, 0], status[:, 1], self.cfg.heading_max_age)(t)
+        if self.cfg.heading_sigma > 0 and heading_valid:
             self.slam.update_heading(p[2] - self.first[2], self.cfg.heading_sigma)
 
         lx = np.array([c.location.x for c in msg.cones])
@@ -173,7 +174,7 @@ class LandmarkSlamNode(Node):
             return
         try:
             tr = self.tf_buffer.lookup_transform(
-                self.get_parameter("compare_frame").value, self.get_parameter("base_frame").value, Time()
+                self.get_parameter("compare_frame").value, self.get_parameter("base_frame").value, Time.from_msg(to_msg_time(t))
             )
             q = tr.transform.rotation
             ref = (tr.transform.translation.x, tr.transform.translation.y, quat_yaw(q))
@@ -210,13 +211,18 @@ class LandmarkSlamNode(Node):
         tr.transform.rotation = msg.pose.orientation
         self.tf_pub.sendTransform(tr)
 
-    def _correction_msg(self, t, corr, first, last):
+    def _correction_msg(self, t, corr, first, last, odom_pose=None):
         """offset and yaw from the start, and the change since the last update"""
         msg = Vector3Stamped()
         msg.header.stamp = to_msg_time(t)
         msg.vector.x = math.hypot(corr[0] - first[0], corr[1] - first[1])
         msg.vector.y = math.degrees(wrap(corr[2] - first[2]))
-        msg.vector.z = 0.0 if last is None else math.hypot(corr[0] - last[0], corr[1] - last[1])
+        msg.vector.z = 0.0
+        if last is not None:
+            p = odom_pose if odom_pose is not None else self.odom_at(t)
+            if p is not None:
+                before, after = compose(last, p), compose(corr, p)
+                msg.vector.z = math.hypot(after[0] - before[0], after[1] - before[1])
         return msg
 
     def publish_correction(self, t, corr):
@@ -231,7 +237,12 @@ class LandmarkSlamNode(Node):
         corr = (tr.transform.translation.x, tr.transform.translation.y, quat_yaw(tr.transform.rotation))
         if self.toolbox_first is None:
             self.toolbox_first = corr
-        self.toolbox_corr_pub.publish(self._correction_msg(t, corr, self.toolbox_first, self.toolbox_last))
+        try:
+            base = self.tf_buffer.lookup_transform("odom", self.get_parameter("base_frame").value, Time())
+        except TransformException:
+            return
+        p = (base.transform.translation.x, base.transform.translation.y, quat_yaw(base.transform.rotation))
+        self.toolbox_corr_pub.publish(self._correction_msg(t, corr, self.toolbox_first, self.toolbox_last, p))
         self.toolbox_last = corr
 
     def publish_map(self, t):

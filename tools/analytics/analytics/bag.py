@@ -10,7 +10,7 @@ import rosbag2_py
 from rclpy.serialization import deserialize_message
 from rosidl_runtime_py.utilities import get_message
 
-from .msgs import CONVERTERS, quat_yaw
+from .msgs import CONVERTERS, HEAVY, quat_yaw
 
 Stream = dict  # field name to array
 
@@ -57,7 +57,7 @@ def read_bag(path, topics=None):
         rosbag2_py.ConverterOptions("cdr", "cdr"),
     )
     types = {t.name: t.type for t in reader.get_all_topics_and_types()}
-    wanted = [t for t in (topics or CONVERTERS) if t in types and t in CONVERTERS]
+    wanted = [t for t in (topics or [c for c in CONVERTERS if c not in HEAVY]) if t in types and t in CONVERTERS]
     reader.set_filter(rosbag2_py.StorageFilter(topics=wanted + ["/tf_static"]))
     classes = {t: get_message(types[t]) for t in wanted + ["/tf_static"] if t in types}
 

@@ -40,10 +40,26 @@ class PoseSource:
     def speed(self, t, window=0.2):
         x0, y0, _, v0 = self.at(t - window / 2)
         x1, y1, _, v1 = self.at(t + window / 2)
-        return np.hypot(x1 - x0, y1 - y0) / window
+        return np.where(v0 & v1, np.hypot(x1 - x0, y1 - y0) / window, np.nan)
 
     def path_length(self):
         return float(np.hypot(np.diff(self.x), np.diff(self.y)).sum())
+
+
+def slam_pose(odom_base, track_odom, name="slam", description="SLAM corrected (track -> odom -> base_footprint)"):
+    """car pose in track from the two slam transforms"""
+    odom = PoseSource("odom", "", odom_base["t"], odom_base["x"], odom_base["y"], odom_base["yaw"])
+    # slam stamps are ahead so use receive time
+    corr = PoseSource("corr", "", track_odom["t_rx"], track_odom["x"], track_odom["y"], track_odom["yaw"])
+    t = odom.t[odom.t >= corr.t[0]]
+    if len(t) < 2:
+        return None
+    ox, oy, oth, _ = odom.at(t)
+    # only use corrections that have arrived
+    idx = np.searchsorted(corr.t, t, side="right") - 1
+    cx, cy, cth = corr.x[idx], corr.y[idx], corr.yaw[idx]
+    x, y, th = compose((cx, cy, cth), (ox, oy, oth))
+    return PoseSource(name, description, t, x, y, th)
 
 
 def pose_sources(data):
@@ -57,14 +73,7 @@ def pose_sources(data):
         o = s["ekf_odom"]
         out["ekf"] = PoseSource("ekf", "robot_localization EKF (/odometry/filtered)", o["t"], o["x"], o["y"], o["yaw"])
     if data.has("tf_odom_base", "tf_track_odom"):
-        ob, to = s["tf_odom_base"], s["tf_track_odom"]
-        odom = PoseSource("odom", "", ob["t"], ob["x"], ob["y"], ob["yaw"])
-        # slam stamps are ahead so use receive time
-        corr = PoseSource("corr", "", to["t_rx"], to["x"], to["y"], to["yaw"])
-        t = odom.t[(odom.t >= corr.t[0]) & (odom.t <= corr.t[-1])]
-        if len(t) > 1:
-            ox, oy, oth, _ = odom.at(t)
-            cx, cy, cth, _ = corr.at(t)
-            x, y, th = compose((cx, cy, cth), (ox, oy, oth))
-            out["slam"] = PoseSource("slam", "SLAM corrected (track -> odom -> base_footprint)", t, x, y, th)
+        pose = slam_pose(s["tf_odom_base"], s["tf_track_odom"])
+        if pose is not None:
+            out["slam"] = pose
     return out

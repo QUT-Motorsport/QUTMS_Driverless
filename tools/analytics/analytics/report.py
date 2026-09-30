@@ -15,7 +15,8 @@ ICONS = {checks.ERROR: "❌", checks.WARN: "⚠️", checks.INFO: "ℹ️", chec
 def analyse(data, fit=True, configs=None):
     """run all analyses"""
     sources = pose_sources(data)
-    m = {"bag": data.path, "duration": data.duration}
+    m = {"metric_version": 2, "bag": data.path, "duration": data.duration,
+         "interpretation": "sensor agreement and map consistency; no absolute position ground truth"}
     extras = {"sources": sources}
 
     m["timing"] = streams.timing_report(data)
@@ -36,8 +37,8 @@ def analyse(data, fit=True, configs=None):
 
     cones = cone_map.load_cones(data)
     if cones is not None and sources:
-        reference = "slam" if "slam" in sources else next(iter(sources))
-        m["cone_map"], (wx, wy, labels, valid) = cone_map.compare_sources(cones, sources, reference)
+        reference = "ins" if "ins" in sources else next(iter(sources))
+        m["cone_map"], (wx, wy, labels, valid) = cone_map.compare_sources(cones, sources, reference, common_coverage=True)
         extras["cone_xy"] = cone_map.cone_map(wx[valid], wy[valid], labels[valid])
         near = cones.subset(cones.range < 12.0)
         extras["projections"] = {}

@@ -148,6 +148,7 @@ def odometry(stream):
             "var_y": m.pose.covariance[7],
             "var_yaw": m.pose.covariance[35],
             "var_vx": m.twist.covariance[0],
+            "var_wz": m.twist.covariance[35],
         }
 
     return convert
@@ -177,12 +178,26 @@ TF_STREAMS = {
 }
 
 
-def tf(m, t_rx):
-    for tr in m.transforms:
-        name = TF_STREAMS.get((tr.header.frame_id, tr.child_frame_id))
-        if name:
-            p = tr.transform.translation
-            yield name, {"t": stamp(tr.header), "t_rx": t_rx, "x": p.x, "y": p.y, "yaw": quat_yaw(tr.transform.rotation)}
+def tf_streams(prefix=""):
+    def convert(m, t_rx):
+        for tr in m.transforms:
+            name = TF_STREAMS.get((tr.header.frame_id, tr.child_frame_id))
+            if name:
+                p = tr.transform.translation
+                yield prefix + name, {"t": stamp(tr.header), "t_rx": t_rx, "x": p.x, "y": p.y, "yaw": quat_yaw(tr.transform.rotation)}
+
+    return convert
+
+
+tf = tf_streams()
+
+
+def pose_stamped(stream):
+    def convert(m, t_rx):
+        p = m.pose.position
+        yield stream, {"t": stamp(m.header), "t_rx": t_rx, "x": p.x, "y": p.y, "yaw": quat_yaw(m.pose.orientation)}
+
+    return convert
 
 
 def cone_detection(stream):
@@ -220,6 +235,7 @@ def ackermann(stream):
 
 def path(stream):
     def convert(m, t_rx):
+        yield stream + "_frames", {"t_rx": t_rx, "n": len(m.poses)}
         for p in m.poses:
             yield stream, {"t_rx": t_rx, "x": p.pose.position.x, "y": p.pose.position.y}
 
@@ -244,5 +260,17 @@ CONVERTERS = {
     "/vehicle/wheel_twist": twist_stamped("wheel_twist"),
     "/control/driving_command": ackermann("drive_cmd"),
     "/planning/midline_path": path("midline"),
+    "/planning/blue_bounds": path("blue_bounds"),
+    "/planning/yellow_bounds": path("yellow_bounds"),
+    "/recorded/planning/blue_bounds": path("rec_blue_bounds"),
+    "/recorded/planning/yellow_bounds": path("rec_yellow_bounds"),
     "/sim/truth": odometry("sim_truth"),
+    "/recorded/tf": tf_streams("rec_"),
+    "/slam/cone_detection": cone_detection("slam_map"),
+    "/recorded/slam/cone_detection": cone_detection("rec_slam_map"),
+    "/landmark_slam/cone_detection": cone_detection("landmark_map"),
+    "/landmark_slam/pose": pose_stamped("landmark_pose"),
 }
+
+# full maps every message, only read when asked for
+HEAVY = {"/slam/cone_detection", "/recorded/slam/cone_detection", "/landmark_slam/cone_detection"}

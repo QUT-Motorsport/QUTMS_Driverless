@@ -45,6 +45,7 @@ def ins_status(nav):
         "solution_mode": _fractions(nav["solution_mode"], SOLUTION_MODES),
         "valid": {f: float(nav[f].mean()) for f in flags},
         "aiding_used": {f: float(nav[f].mean()) for f in aiding},
+        "mag_and_hdt_fraction": float(np.mean((nav["mag_ref_used"] > 0) & (nav["gps1_hdt_used"] > 0))),
         "pos_acc_median_m": float(np.median(np.hypot(nav["pos_acc_x"], nav["pos_acc_y"]))),
         "pos_acc_p95_m": float(np.percentile(np.hypot(nav["pos_acc_x"], nav["pos_acc_y"]), 95)),
         "vel_acc_median_mps": float(np.median(np.hypot(nav["vel_acc_x"], nav["vel_acc_y"]))),
@@ -166,6 +167,7 @@ def velocity_consistency(data, min_speed=1.0):
             out["ekf_speed_dropout_fraction"] = float((v_ekf[moving] < 0.5 * v_ref[moving]).mean())
     if data.has("ins_odom"):
         out["ins_odom_var_yaw_median"] = float(np.median(s["ins_odom"]["var_yaw"]))
+        out["ins_odom_zero_wz_covariance_fraction"] = float(np.mean(s["ins_odom"]["var_wz"] <= 0))
         out["ins_odom_var_xy_median"] = float(np.median(s["ins_odom"]["var_x"] + s["ins_odom"]["var_y"]))
     return out
 

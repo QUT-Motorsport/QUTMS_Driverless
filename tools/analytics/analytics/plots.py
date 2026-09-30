@@ -65,7 +65,7 @@ def _aligned(src, ref):
 def trajectories(sources, cone_xy, path):
     fig, ax = plt.subplots(figsize=(7, 6))
     if cone_xy is not None:
-        ax.scatter(*cone_xy, s=10, color=MUTED, label="cones (SLAM map)", zorder=1)
+        ax.scatter(*cone_xy, s=10, color=MUTED, label="cone associations", zorder=1)
     ref = sources.get("slam")
     for name, src in sources.items():
         x, y = (src.x, src.y) if ref is None or src is ref else _aligned(src, ref)
@@ -75,7 +75,7 @@ def trajectories(sources, cone_xy, path):
     ax.set_ylabel("y (m)")
     ax.set_title("Trajectory by pose source")
     ax.legend(loc="best")
-    ax.text(0, -0.1, "Each source is aligned to SLAM at its first pose, so divergence shows drift.",
+    ax.text(0, -0.1, "Each source is aligned to SLAM at its first pose, so divergence shows disagreement.",
             transform=ax.transAxes, color=TEXT_2, fontsize=8)
     return _save(fig, path)
 
@@ -100,7 +100,7 @@ def slam_correction(corr, stalls, path):
     t = corr["t"] - t0
     fig, (a1, a2) = plt.subplots(2, 1, figsize=(8, 5), sharex=True)
     a1.plot(t, np.hypot(corr["dx"], corr["dy"]), color=SOURCE_COLOURS["slam"])
-    a1.set_ylabel("offset (m)")
+    a1.set_ylabel("transform translation change (m)")
     a1.set_title("SLAM correction to odometry (track -> odom, from start)")
     a2.plot(t, corr["dyaw_deg"], color=SOURCE_COLOURS["slam"])
     a2.set_ylabel("yaw (°)")
@@ -171,11 +171,11 @@ def correction_compare(series, path):
     for name, s in series.items():
         colour, label = SOURCE_COLOURS.get(name, TEXT_2), SOURCE_LABELS.get(name, name)
         a1.plot(s["t"] - t0, np.hypot(s["dx"], s["dy"]), color=colour, label=label, lw=1.5)
-        a2.plot(s["t"][1:] - t0, np.hypot(np.diff(s["dx"]), np.diff(s["dy"])), color=colour, label=label, lw=1)
-    a1.set_ylabel("offset from start (m)")
+        a2.plot(s["t"][1:] - t0, s["car_step_m"], color=colour, label=label, lw=1)
+    a1.set_ylabel("transform translation change (m)")
     a1.set_title("SLAM correction to odometry")
     a1.legend(loc="upper left")
-    a2.set_ylabel("change per update (m)")
+    a2.set_ylabel("car correction per update (m)")
     a2.set_xlabel("time (s)")
     return _save(fig, path)
 

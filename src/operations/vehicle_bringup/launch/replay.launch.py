@@ -16,6 +16,9 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node, SetParameter
 import rosbag2_py
 
+REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", ".."))
+ANALYTICS = os.path.join(REPO, "tools", "analytics")
+
 # big clouds and costmap layers, left out of replay recordings
 RECORD_EXCLUDE = ".*(velodyne_points|velodyne_packets|ground_plane|lidar/objects|voxel_grid|voxel_layer|costmap_raw).*"
 # also left out of /recorded, replaying them slows the live stack down
@@ -85,6 +88,17 @@ def bag_play(context, *args, **kwargs):
     return [TimerAction(period=float(LaunchConfiguration("play_delay").perform(context)), actions=actions)]
 
 
+def analytics_nodes(context, *args, **kwargs):
+    """landmark slam next to slam_toolbox, and the bag's traced position vs the live ones"""
+    if LaunchConfiguration("analytics").perform(context).lower() != "true":
+        return []
+    sim = ["--ros-args", "-p", "use_sim_time:=true"]
+    return [
+        ExecuteProcess(cmd=["python3", os.path.join(ANALYTICS, "landmark_slam_node.py"), *sim], output="screen"),
+        ExecuteProcess(cmd=["python3", os.path.join(ANALYTICS, "compare_paths_node.py"), *sim], output="screen"),
+    ]
+
+
 def generate_launch_description():
     return LaunchDescription(
         [
@@ -100,6 +114,7 @@ def generate_launch_description():
             DeclareLaunchArgument("play_delay", default_value="1.0", description="delay before playing"),
             DeclareLaunchArgument("stack_delay", default_value="4.0", description="delay before the mission stack starts"),
             DeclareLaunchArgument("record", default_value="false", description="record the replay to bags/replay-*"),
+            DeclareLaunchArgument("analytics", default_value="false", description="run landmark slam and path comparison"),
             # all nodes use bag time
             SetParameter(name="use_sim_time", value=True),
             # same as system.launch.py without hardware
@@ -128,5 +143,6 @@ def generate_launch_description():
             # the handler waits for bag/start, recording is done separately
             Node(package="vehicle_bringup", executable="bag_service_stub_node"),
             OpaqueFunction(function=bag_play),
+            OpaqueFunction(function=analytics_nodes),
         ]
     )

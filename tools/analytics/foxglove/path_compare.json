@@ -1,0 +1,46 @@
+{
+  "configById": {
+    "3D!paths": {
+      "followTf": "track",
+      "followMode": "follow-pose",
+      "scene": { "enableStats": false, "transforms": { "showLabel": false, "axisScale": 0.5 } },
+      "cameraState": { "distance": 60, "perspective": false, "phi": 0, "thetaOffset": 90, "targetOffset": [0, 0, 0] },
+      "transforms": {},
+      "layers": {
+        "grid": { "visible": true, "layerId": "foxglove.Grid", "frameId": "track", "size": 100, "divisions": 20, "lineWidth": 0.5, "color": "#248eff33" }
+      },
+      "topics": {
+        "/compare/original_path": { "visible": true, "type": "line", "lineWidth": 0.12, "gradient": ["#eb6834ff", "#eb6834ff"] },
+        "/compare/toolbox_path": { "visible": true, "type": "line", "lineWidth": 0.12, "gradient": ["#199e70ff", "#199e70ff"] },
+        "/compare/landmark_path": { "visible": true, "type": "line", "lineWidth": 0.12, "gradient": ["#9085e9ff", "#9085e9ff"] },
+        "/compare/original_pose": { "visible": true, "type": "arrow", "arrowScale": [1.2, 0.2, 0.2], "color": "#eb6834ff" },
+        "/compare/toolbox_pose": { "visible": true, "type": "arrow", "arrowScale": [1.2, 0.2, 0.2], "color": "#199e70ff" },
+        "/compare/landmark_pose": { "visible": true, "type": "arrow", "arrowScale": [1.2, 0.2, 0.2], "color": "#9085e9ff" },
+        "/landmark_slam/cones": { "visible": true },
+        "/debug_markers/lidar_markers": { "visible": true }
+      },
+      "publish": { "type": "point", "poseTopic": "/move_base_simple/goal", "pointTopic": "/clicked_point", "poseEstimateTopic": "/initialpose" },
+      "imageMode": {}
+    },
+    "Plot!offsets": {
+      "paths": [
+        { "value": "/compare/offset.vector.x", "enabled": true, "timestampMethod": "receiveTime", "label": "slam_toolbox (fixed EKF) vs original", "color": "#199e70" },
+        { "value": "/compare/offset.vector.y", "enabled": true, "timestampMethod": "receiveTime", "label": "landmark vs original", "color": "#9085e9" },
+        { "value": "/compare/offset.vector.z", "enabled": true, "timestampMethod": "receiveTime", "label": "landmark vs slam_toolbox", "color": "#c3c2b7" }
+      ],
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "showLegend": true,
+      "legendDisplay": "top",
+      "showPlotValuesInLegend": true,
+      "isSynced": true,
+      "xAxisVal": "timestamp",
+      "sidebarDimension": 240,
+      "foxglovePanelTitle": "Distance between traces (m)"
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {},
+  "playbackConfig": { "speed": 1 },
+  "layout": { "first": "3D!paths", "second": "Plot!offsets", "direction": "row", "splitPercentage": 65 }
+}

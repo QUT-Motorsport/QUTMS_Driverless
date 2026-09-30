@@ -64,7 +64,8 @@ odom_filter_node:
     #                false, false, false,  # roll_dot, pitch_dot, yaw_dot
     #                false, false, false]  # x_ddot, y_ddot, z_ddot
 
-    twist0: imu/velocity
+    # ins velocity in the car frame from ins_twist_relay_node, imu/velocity is the wrong type
+    twist0: imu/body_twist
     twist0_config: [false, false, false,  # x, y, z
                    false, false, false,  # roll, pitch, yaw
                    true, true, false,  # x_dot, y_dot, z_dot

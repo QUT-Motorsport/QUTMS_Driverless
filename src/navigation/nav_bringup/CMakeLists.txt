@@ -14,4 +14,10 @@ install(
   DESTINATION share/${PROJECT_NAME}
 )
 
+# ins velocity relay for the ekf
+install(
+  PROGRAMS scripts/ins_twist_relay_node.py
+  DESTINATION lib/${PROJECT_NAME}
+)
+
 ament_package()

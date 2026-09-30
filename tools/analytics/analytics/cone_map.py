@@ -76,6 +76,8 @@ def to_world(cones, pose, m: LidarModel = LidarModel()):
 
 def associate(wx, wy, eps=0.5, min_samples=5):
     """group detections into cones"""
+    if not len(wx):
+        return np.empty(0, dtype=int)
     return DBSCAN(eps=eps, min_samples=min_samples).fit_predict(np.c_[wx, wy])
 
 
@@ -112,7 +114,7 @@ def spread(wx, wy, labels, t, pass_gap=2.0, min_obs=3):
     }
 
 
-def compare_sources(cones, sources, reference="slam", model=LidarModel(), max_range=12.0, eps=0.5):
+def compare_sources(cones, sources, reference="slam", model=LidarModel(), max_range=12.0, eps=0.5, common_coverage=False):
     """cone spread per pose source"""
     near = cones.subset(cones.range < max_range)
     ref = sources.get(reference) or next(iter(sources.values()))
@@ -120,10 +122,16 @@ def compare_sources(cones, sources, reference="slam", model=LidarModel(), max_ra
     labels = np.full(len(wx), -1)
     labels[valid] = associate(wx[valid], wy[valid], eps)
     out = {}
-    for name, pose in sources.items():
-        px, py, pvalid = to_world(near, pose, model)
-        keep = valid & pvalid
-        out[name] = {"description": pose.description, **spread(px[keep], py[keep], labels[keep], near.t[keep])}
+    projections = {name: to_world(near, pose, model) for name, pose in sources.items()}
+    common = valid.copy()
+    if common_coverage:
+        for _, _, covered in projections.values():
+            common &= covered
+    for name, (px, py, pvalid) in projections.items():
+        keep = common & pvalid
+        out[name] = {"description": sources[name].description, **spread(px[keep], py[keep], labels[keep], near.t[keep]),
+                     "detections_scored": int(keep.sum()), "coverage_fraction": float(keep.mean()) if len(keep) else None,
+                     "association_reference": reference}
     return out, (wx, wy, labels, valid)
 
 
@@ -143,6 +151,8 @@ def noise_floor(cones, pose, max_speed=0.05, eps=0.3, min_samples=5):
         radial = (px - mx) * ux + (py - my) * uy
         tangential = -(px - mx) * uy + (py - my) * ux
         rows.append((r, radial.std(), tangential.std()))
+    if not rows:
+        return {"stationary_detections": int(still.sum()), "cones": 0}
     rows = np.array(rows)
     return {
         "stationary_detections": int(still.sum()),

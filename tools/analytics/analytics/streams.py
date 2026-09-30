@@ -3,7 +3,7 @@
 import numpy as np
 
 # streams with one row per point, not per message
-PER_POINT = {"lidar_cones", "midline"}
+PER_POINT = {"lidar_cones", "midline", "slam_map", "rec_slam_map", "landmark_map", "blue_bounds", "yellow_bounds", "rec_blue_bounds", "rec_yellow_bounds"}
 
 
 def stream_timing(stream, gap_threshold=0.25):
@@ -40,7 +40,8 @@ def common_stalls(data, min_gap=0.5, min_streams=3, tolerance=0.3, min_rate_hz=5
             continue
         t = np.sort(s["t_rx"])
         dt = np.diff(t)
-        if 1.0 / np.median(dt) < min_rate_hz:
+        median = np.median(dt)
+        if median <= 0 or 1.0 / median < min_rate_hz:
             continue
         for i in np.flatnonzero(dt > max(min_gap, 5 * np.median(dt))):
             gaps.append((t[i], t[i + 1], name))

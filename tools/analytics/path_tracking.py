@@ -50,7 +50,7 @@ def analyse(path, control_ref, threshold):
     resid = tr.model_residual(cmd["t_rx"], cmd["steering"], ach, model)
 
     corr = slam.correction(d)
-    jump = np.hypot(np.diff(corr["dx"]), np.diff(corr["dy"]))
+    jump = corr["car_step_m"]
     shifts = tr.plan_shifts(plans, src["slam"])
     jumps = {"t": corr["t"][1:], "size": jump, "plan_t": shifts["t"], "plan_size": shifts["shift"]}
     after_jump = tr.steering_response(cmd["t_rx"], cmd["steering"], jumps["t"], jump)

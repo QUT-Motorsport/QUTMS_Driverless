@@ -35,7 +35,7 @@ def analyse(path, threshold, window):
     src = pose_sources(d)
     cones = cone_map.load_cones(d)
     nav = d.streams["sbg_ekf_nav"]
-    res = landmark_slam.run(cones, src["ins"], heading_ok=landmark_slam.heading_gate(nav["t"], nav["gps1_hdt_used"]))
+    res = landmark_slam.run(cones, src["ins"], heading_ok=landmark_slam.heading_gate(nav["t"], nav["gps1_hdt_used"].astype(bool) & nav["heading_valid"].astype(bool)))
     pose = res.pose_source(src["ins"])
     m = limits.margins(pose, res.landmarks)
     moving = m["speed"] > 0.8

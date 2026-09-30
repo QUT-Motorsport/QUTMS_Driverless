@@ -53,9 +53,9 @@ def run_checks(m, configs=None):
             Finding(
                 WARN if longest > 0.5 else INFO,
                 "timing",
-                f"{len(stalls)} system-wide stall(s), longest {longest:.2f}s",
-                "Several unrelated high-rate streams stopped at the same moment, so the cause is "
-                "shared: recording, CPU/IO load or the DDS layer, not a single sensor.",
+                f"{len(stalls)} multi-stream gap(s), longest {longest:.2f}s",
+                "Several recorded streams have overlapping gaps. Some may share a driver or sensor, "
+                "so this does not identify recording, CPU/IO or DDS as the cause.",
                 "Check CPU/disk load while recording; consider a separate recording host or fewer/lighter topics.",
             )
         )
@@ -134,16 +134,16 @@ def run_checks(m, configs=None):
         )
     mag = _get(ins, "aiding_used", "mag_ref_used", default=0.0)
     hdt = _get(ins, "aiding_used", "gps1_hdt_used", default=0.0)
-    if mag > 0.05 and hdt > 0.5:
+    together = ins.get("mag_and_hdt_fraction", 0.0)
+    if together > 0.05:
         f.append(
             Finding(
                 WARN,
                 "sbg",
-                f"Magnetometer used {mag * 100:.0f}% of the time alongside dual-antenna heading",
-                "Dual-antenna GNSS heading is available, but the INS is also fusing the magnetometer. In an EV, "
-                "motor and battery currents disturb the magnetic field, which can pull heading.",
-                "Disable magnetometer aiding on the device (sbgCenter: Aiding assignment / magnetometer model) "
-                "and rely on GNSS heading.",
+                f"Magnetometer and dual-antenna heading both used {together * 100:.0f}% of the time",
+                "Both aiding flags are true in the same samples. This alone does not show magnetic interference "
+                "or explain a heading discrepancy.",
+                "Compare heading disagreement with each aiding state before testing a device setting change.",
             )
         )
     heading = m.get("heading", {})
@@ -182,8 +182,8 @@ def run_checks(m, configs=None):
                 "sbg",
                 f"Travel direction vs heading on straights: {slip:+.2f}°",
                 f"Median over {heading['slip_straight_samples']} samples driving straight above 1 m/s. "
-                "A consistent non-zero value means the IMU yaw alignment to the car (misYaw) is off.",
-                "Set misYaw on the device to the negative of this value." if abs(slip) > 1.0 else "",
+                "A persistent difference can come from yaw alignment, sideslip, antenna geometry or timing.",
+                "Verify straight runs and mounting geometry before changing misYaw." if abs(slip) > 1.0 else "",
             )
         )
     gnss = m.get("gnss", {})
@@ -193,10 +193,9 @@ def run_checks(m, configs=None):
                 INFO,
                 "gnss",
                 f"GNSS is standalone ({', '.join(gnss['fix_type'])}), ~{gnss.get('pos_acc_median_m', 0):.2f} m",
-                "No differential corrections. That limits absolute position to ~0.5-1 m, but SLAM runs in a "
-                "local track frame and doesn't need absolute position, so this mostly matters for the INS drift "
-                "between SLAM updates.",
-                "Only worth pursuing (RTK base/NTRIP) if GNSS position is to be used directly.",
+                "No differential fix type was recorded. The reported accuracy is the receiver estimate, "
+                "not measured position error. GNSS also affects the INS used by local SLAM.",
+                "Evaluate differential corrections on repeated runs if absolute position or INS drift is limiting.",
             )
         )
     vel = m.get("velocity", {})
@@ -211,6 +210,11 @@ def run_checks(m, configs=None):
                 "correct a heading error like the one the heading check can detect.",
             )
         )
+    zero_wz = vel.get("ins_odom_zero_wz_covariance_fraction", 0.0)
+    if zero_wz > 0:
+        f.append(Finding(WARN, "ekf", f"INS odometry yaw-rate covariance is zero in {zero_wz:.0%} of samples",
+                         "A zero covariance cannot justify treating yaw rate as exact. The IMU and INS are correlated inputs.",
+                         "Compare velocity-only fusion with the current relay before choosing yaw-rate weights."))
     drop = vel.get("ekf_speed_dropout_fraction")
     if drop is not None and drop > 0.02:
         vx_fused = any(len(loc_cfg.get(k, [])) > 6 and loc_cfg[k][6] for k in ("odom0_config", "twist0_config"))
@@ -234,23 +238,20 @@ def run_checks(m, configs=None):
 
     # slam
     s = m.get("slam", {})
-    if s:
+    if s and s.get("scored_updates", 0):
         per_min = s["jumps"] / max(m.get("duration", 1) / 60, 1e-6)
         f.append(
             Finding(
                 WARN if s["largest_jump_m"] > 0.5 or per_min > 30 else OK,
                 "slam",
                 f"SLAM correction: {s['jumps']} jumps (largest {s['largest_jump_m']:.2f} m / "
-                f"{s['largest_jump_deg']:.1f}°), odom drift {s['drift_m']:.2f} m over "
-                f"{s['distance_driven_m']:.0f} m",
-                "Jumps are single track->odom updates that move the car by >0.2 m or >1°. The planner and "
-                "controller see these as the car teleporting."
-                + (f" Plus {s['resets']} reset(s) (>5 m / 20°, SLAM restarting), excluded from the above." if s["resets"] else ""),
-                "If odom drift is small (the INS is good), SLAM is correcting noise: raise the "
-                "distance/angle_variance_penalty and minimum_travel_distance in slam_toolbox_params.yaml so "
-                "scan matching trusts odometry more."
-                if s["largest_jump_m"] > 0.5
-                else "",
+                f"{s['largest_jump_deg']:.1f}°), p99 {s['step_p99_m']:.2f} m",
+                "Each step applies the old and new corrections to the same car position. "
+                f"All {s['large_corrections']} large corrections are included; their size does not establish a restart. "
+                f"{s['uncovered_updates']} updates lack odometry coverage. "
+                "These are localisation corrections, not measured physical movement or absolute error.",
+                "Inspect the large updates alongside loop closures, scan matches and input timing. "
+                "Compare tuning changes on identical inputs before changing scan-matching weights.",
             )
         )
 
