@@ -2,6 +2,9 @@
 
 import numpy as np
 
+# streams with one row per point, not per message
+PER_POINT = {"lidar_cones", "midline"}
+
 
 def stream_timing(stream, gap_threshold=0.25):
     t_rx = stream["t_rx"]
@@ -22,11 +25,10 @@ def stream_timing(stream, gap_threshold=0.25):
 
 
 def timing_report(data, gap_threshold=0.25):
-    # skip per cone rows
     return {
         name: stream_timing(s, gap_threshold)
         for name, s in sorted(data.streams.items())
-        if len(s["t_rx"]) > 2 and name != "lidar_cones"
+        if len(s["t_rx"]) > 2 and name not in PER_POINT
     }
 
 
@@ -34,7 +36,7 @@ def common_stalls(data, min_gap=0.5, min_streams=3, tolerance=0.3, min_rate_hz=5
     """times when many streams stopped together"""
     gaps = []
     for name, s in data.streams.items():
-        if name == "lidar_cones" or len(s["t_rx"]) < 3:
+        if name in PER_POINT or len(s["t_rx"]) < 3:
             continue
         t = np.sort(s["t_rx"])
         dt = np.diff(t)

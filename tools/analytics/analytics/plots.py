@@ -178,3 +178,55 @@ def correction_compare(series, path):
     a2.set_ylabel("change per update (m)")
     a2.set_xlabel("time (s)")
     return _save(fig, path)
+
+
+def tracking_map(view, path):
+    """track coloured by how far the car was from the planned path"""
+    fig, ax = plt.subplots(figsize=(7, 6))
+    ok = ~np.isnan(view["lateral"])
+    sc = ax.scatter(view["x"][ok], view["y"][ok], c=view["lateral"][ok], cmap="RdBu", vmin=-1, vmax=1, s=4)
+    fig.colorbar(sc, ax=ax, label="left of path (m)")
+    ax.set_aspect("equal", adjustable="datalim")
+    ax.set_xlabel("x (m)")
+    ax.set_ylabel("y (m)")
+    ax.set_title("Distance from planned path")
+    return _save(fig, path)
+
+
+def tracking_timeline(view, phys, jumps, spans, steer, path):
+    """errors, input jumps and steering over time"""
+    t0 = view["t"][0]
+    fig, (a1, a2, a3) = plt.subplots(3, 1, figsize=(9, 7), sharex=True)
+    a1.plot(view["t"] - t0, view["lateral"], color=SOURCE_COLOURS["slam"], lw=1, label="vs planned path (slam)")
+    a1.plot(phys["t"] - t0, phys["offset"], color=SOURCE_COLOURS["ins"], lw=1, label="vs cones seen (no slam)")
+    for a, b, _ in spans:
+        a1.axvspan(a - t0, b - t0, color=MUTED, alpha=0.3, lw=0)
+    a1.set_ylabel("left of centre (m)")
+    a1.set_title("Where the car was")
+    a1.legend(loc="upper left", ncols=2)
+    a2.vlines(jumps["t"] - t0, 0, jumps["size"], color=SOURCE_COLOURS["slam"], lw=1, label="slam jump")
+    a2.vlines(jumps["plan_t"] - t0, 0, jumps["plan_size"], color=SOURCE_COLOURS["ekf"], lw=1, label="plan shift")
+    a2.set_ylabel("size (m)")
+    a2.set_title("Input jumps")
+    a2.legend(loc="upper left", ncols=2)
+    a3.plot(steer["t"] - t0, steer["recorded"], color=TEXT_2, lw=1, label="command")
+    a3.plot(steer["t"] - t0, steer["lateral_part"], color=SOURCE_COLOURS["slam"], lw=1, label="from lateral error")
+    a3.axhline(steer["straight_at"], color=SOURCE_COLOURS["ekf"], lw=1, ls="--", label="drives straight")
+    a3.set_ylabel("steering command")
+    a3.set_xlabel("time (s)")
+    a3.set_title("Steering")
+    a3.legend(loc="upper left", ncols=3)
+    return _save(fig, path)
+
+
+def steering_fit(achieved, predicted, path):
+    """curvature driven vs what the steering model predicts"""
+    fig, ax = plt.subplots(figsize=(8, 3.4))
+    t0 = achieved["t"][0]
+    ax.plot(achieved["t"] - t0, achieved["kappa"], color=TEXT, lw=1, label="driven")
+    ax.plot(achieved["t"] - t0, predicted, color=SOURCE_COLOURS["ins"], lw=1, label="predicted from command")
+    ax.set_ylabel("curvature (1/m)")
+    ax.set_xlabel("time (s)")
+    ax.set_title("Steering response")
+    ax.legend(loc="upper left", ncols=2)
+    return _save(fig, path)

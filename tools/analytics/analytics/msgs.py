@@ -210,6 +210,22 @@ def twist_stamped(stream):
     return convert
 
 
+def ackermann(stream):
+    def convert(m, t_rx):
+        # stamp isn't set on the car so use receive time
+        yield stream, {"t_rx": t_rx, "steering": m.drive.steering_angle, "speed": m.drive.speed}
+
+    return convert
+
+
+def path(stream):
+    def convert(m, t_rx):
+        for p in m.poses:
+            yield stream, {"t_rx": t_rx, "x": p.pose.position.x, "y": p.pose.position.y}
+
+    return convert
+
+
 # converter per topic
 CONVERTERS = {
     "/sbg/ekf_nav": sbg_ekf_nav,
@@ -226,4 +242,6 @@ CONVERTERS = {
     "/lidar/cone_detection": cone_detection("lidar_cones"),
     "/control/nav_cmd_vel": twist("cmd_vel"),
     "/vehicle/wheel_twist": twist_stamped("wheel_twist"),
+    "/control/driving_command": ackermann("drive_cmd"),
+    "/planning/midline_path": path("midline"),
 }
