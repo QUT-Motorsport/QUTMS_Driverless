@@ -21,7 +21,7 @@ then run the report on the new recording and compare `metrics.json`.
 
 ## Landmark SLAM
 
-A cone landmark EKF-SLAM to compare against slam_toolbox. It uses the INS heading while the INS
+A cone landmark EKF or GTSAM graph to compare against slam_toolbox. It uses the INS heading while the INS
 reports it is using dual antenna heading.
 
 ```bash
@@ -35,6 +35,128 @@ python3 tools/analytics/landmark_slam_node.py --ros-args -p use_sim_time:=true
 
 The node publishes `/landmark_slam/{pose,path,cones,cone_detection,correction,toolbox_correction}`
 and a `landmark_map` frame lined up with `track`.
+
+### GTSAM
+
+Install the optional backend in an isolated environment from the repository root:
+
+```bash
+python3 -m venv --system-site-packages tools/analytics/.venv
+tools/analytics/.venv/bin/python -m pip install -r tools/analytics/requirements-gtsam.txt
+source /opt/ros/jazzy/setup.bash
+source install/setup.bash
+```
+
+Compare both landmark estimators and recorded Toolbox on the same recorded EKF odometry:
+
+```bash
+tools/analytics/.venv/bin/python tools/analytics/slam_ab.py \
+  'bags/trackdrive-2026-01-16-03-54-33_0(1).mcap' \
+  'bags/trackdrive-2026-04-23-05-57-47_0(1).mcap' \
+  --backend both --odom ekf_tf --set heading_sigma=0 \
+  --out bags/reports/gtsam_comparison
+```
+
+Use `--backend gtsam` for just the new estimator. Heading is disabled above to avoid giving the
+landmark estimators an additional INS constraint. The usual `--set` settings apply to both backends.
+`--huber-k` enables an optional robust loss on GTSAM cone factors; it defaults to zero.
+
+Each result includes mean, p99 and maximum estimator update time, association counts and map size.
+The NPZ files contain timestamps, online poses, corrections, final cones and their uncertainty.
+GTSAM also saves `optimised_pose`: the historical trajectory refined using later observations.
+The comparison metrics use the online poses. They do not score the final trajectory as if it had
+been available while driving. Update timings include prediction and estimation, but exclude ROS
+transport, map publication and report generation.
+
+For Foxglove alongside an existing replay, run one landmark node:
+
+```bash
+tools/analytics/.venv/bin/python tools/analytics/landmark_slam_node.py \
+  --ros-args -p backend:=gtsam -p use_sim_time:=true -p heading_sigma:=0.0
+```
+
+The existing `foxglove/path_compare.json` layout uses the same output topics with either backend.
+`/landmark_slam/path` shows the online trace; `/landmark_slam/optimised_path` shows the revised
+history. The node defaults to raw `/imu/odometry`; set `odom_topic` to the intended live odometry
+topic for a different experiment. On the car use `use_sim_time:=false` with the same implementation.
+This node publishes a comparison map, not the canonical navigation transform.
+
+The replay orchestrator can start it directly (after rebuilding or using a symlink install):
+
+```bash
+ros2 launch vehicle_bringup replay.launch.py bag:=/absolute/path/to/bag.mcap \
+  analytics:=true landmark_backend:=gtsam \
+  analytics_python:="$PWD/tools/analytics/.venv/bin/python"
+```
+
+This launch keeps the existing default heading prior and raw INS input. To run two landmark nodes
+side by side, give the second node a different ROS name, `output_prefix`, `map_frame` and
+`child_frame`; namespaces alone do not separate TF frame names.
+
+The graph retains one pose per processed cone frame, odometry constraints and confirmed cone
+observations. iSAM2 refines the poses and landmarks incrementally. Cone observations use bearing
+and range factors with noise converted from the existing Cartesian noise model. Candidate cones
+need distinct frames for confirmation, and their confirming observations are retained. Matching
+uses a greedy uncertainty gate with a conservative bound from pose and landmark marginals; the
+EKF uses their joint covariance. This is a backend comparison with those documented association
+differences, not an identical-association solver benchmark.
+
+Revisits refine existing landmarks when association succeeds. There is no separate global place
+recognition or recovery from a bad loop association yet. Graph history grows throughout the run;
+runtime and memory must be checked on the target hardware before deployment. Centroid correction,
+raw IMU preintegration and Toolbox-output fusion are separate experiments.
+
+### Parallel bag comparisons
+
+Run every original MCAP in the bag folder with four workers:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source install/setup.bash
+tools/analytics/.venv/bin/python tools/analytics/slam_batch.py bags/*.mcap \
+  --workers 4 --cleanup-intermediates
+```
+
+Each bag runs both landmark backends with the usual INS/valid-heading inputs, then with recorded
+EKF odometry and the extra heading prior disabled. A third experiment tests map refinement.
+Worker count is bounded, and numerical libraries use one thread per worker. Timings under parallel
+load are useful for spotting stalls, but are not a target-hardware runtime benchmark.
+
+The batch writes a new timestamped directory under `bags/reports/gtsam_batch`, with combined
+Markdown/JSON summaries and a manifest, commands and logs for each bag. Missing required topics
+are reported as skipped; processing errors remain failed and retain their intermediate data.
+`--timeout` limits each experiment in seconds. `--out` must name a new directory.
+
+`--cleanup-intermediates` removes only successful runs' dense `landmark_estimates.npz` and
+`gtsam_estimates.npz` exports after the summaries have been written. It keeps the reports, logs,
+pair-level errors and sparse map snapshots. A cleanup manifest lists deleted paths and byte counts.
+Original MCAPs, existing reports and failed-run exports are preserved.
+
+### Map refinement
+
+```bash
+tools/analytics/.venv/bin/python tools/analytics/map_refinement.py <bag.mcap> \
+  --out bags/reports/refinement_example
+```
+
+This compares an early map with the same persistent cones after more observations. The early
+checkpoint uses the first suitable recorded lap completion, or 50% of covered time if none exists.
+Both estimators stop receiving cone observations at 80%; the last 20% is held out for evaluation.
+Temporal checkpoints are not reported as completed laps.
+
+Scoring compares map cone-to-cone distances with simultaneous detections in the withheld segment.
+Those distances do not depend on the car pose. Reference cone identities come from compact groups
+in early INS projections and accepted early training associations; these correspondences stay
+fixed for both maps and both checkpoints. Ambiguous or unknown cones reduce reported coverage.
+All spacing errors for the selected pairs are retained, including large errors. Per-pair results
+show whether both cones were observed again during refinement.
+
+This tests local map geometry without feeding the test observations into either estimator.
+It does not provide surveyed positioning truth or validate global track topology. Pair samples
+are correlated, and imperfect INS-based identities remain a limitation. Reports include the
+number of old cones reacquired after a gap, the amount of historical pose revision, and whether
+there are enough shared cone pairs to interpret the comparison. Historical revision is a change
+magnitude, not an accuracy score.
 
 ## What it checks
 

@@ -93,8 +93,10 @@ def analytics_nodes(context, *args, **kwargs):
     if LaunchConfiguration("analytics").perform(context).lower() != "true":
         return []
     sim = ["--ros-args", "-p", "use_sim_time:=true"]
+    python = LaunchConfiguration("analytics_python").perform(context)
+    backend = LaunchConfiguration("landmark_backend").perform(context)
     return [
-        ExecuteProcess(cmd=["python3", os.path.join(ANALYTICS, "landmark_slam_node.py"), *sim], output="screen"),
+        ExecuteProcess(cmd=[python, os.path.join(ANALYTICS, "landmark_slam_node.py"), *sim, "-p", f"backend:={backend}"], output="screen"),
         ExecuteProcess(cmd=["python3", os.path.join(ANALYTICS, "compare_paths_node.py"), *sim], output="screen"),
     ]
 
@@ -115,6 +117,8 @@ def generate_launch_description():
             DeclareLaunchArgument("stack_delay", default_value="4.0", description="delay before the mission stack starts"),
             DeclareLaunchArgument("record", default_value="false", description="record the replay to bags/replay-*"),
             DeclareLaunchArgument("analytics", default_value="false", description="run landmark slam and path comparison"),
+            DeclareLaunchArgument("landmark_backend", default_value="ekf", choices=["ekf", "gtsam"], description="landmark estimator"),
+            DeclareLaunchArgument("analytics_python", default_value="python3", description="Python environment for landmark SLAM"),
             # all nodes use bag time
             SetParameter(name="use_sim_time", value=True),
             # same as system.launch.py without hardware

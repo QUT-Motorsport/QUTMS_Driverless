@@ -28,7 +28,8 @@ from visualization_msgs.msg import Marker
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from analytics.geometry import compose, wrap  # noqa: E402
-from analytics.landmark_slam import LandmarkEkfSlam, LandmarkSlamConfig, _inverse, heading_gate  # noqa: E402
+from analytics.landmark_slam import LandmarkSlamConfig, _inverse, heading_gate, make_slam  # noqa: E402
+from analytics.gtsam_slam import GtsamConfig  # noqa: E402
 from analytics.msgs import quat_yaw, stamp  # noqa: E402
 
 MAP_FRAME = "landmark_map"
@@ -52,6 +53,16 @@ class LandmarkSlamNode(Node):
         self.declare_parameter("ekf_nav_topic", "/sbg/ekf_nav")
         self.declare_parameter("base_frame", "base_footprint")
         self.declare_parameter("compare_frame", "track")  # slam_toolbox map frame
+        self.declare_parameter("backend", "ekf")
+        self.backend = self.get_parameter("backend").value
+        self.declare_parameter("map_frame", MAP_FRAME)
+        self.declare_parameter("child_frame", BASE_FRAME)
+        self.declare_parameter("output_prefix", "landmark_slam")
+        self.map_frame = self.get_parameter("map_frame").value
+        self.child_frame = self.get_parameter("child_frame").value
+        prefix = self.get_parameter("output_prefix").value.rstrip("/")
+        self.declare_parameter("gtsam_huber_k", 0.0)
+        self.graph_cfg = GtsamConfig(huber_k=self.get_parameter("gtsam_huber_k").value)
         # slam settings
         defaults = LandmarkSlamConfig()
         for f in fields(LandmarkSlamConfig):
@@ -63,12 +74,13 @@ class LandmarkSlamNode(Node):
         self.tf_pub = TransformBroadcaster(self)
         self.static_tf_pub = StaticTransformBroadcaster(self)
 
-        self.pose_pub = self.create_publisher(PoseStamped, "landmark_slam/pose", 10)
-        self.path_pub = self.create_publisher(Path, "landmark_slam/path", 1)
-        self.map_pub = self.create_publisher(Marker, "landmark_slam/cones", 1)
-        self.detection_pub = self.create_publisher(ConeDetectionStamped, "landmark_slam/cone_detection", 1)
-        self.corr_pub = self.create_publisher(Vector3Stamped, "landmark_slam/correction", 10)
-        self.toolbox_corr_pub = self.create_publisher(Vector3Stamped, "landmark_slam/toolbox_correction", 10)
+        self.pose_pub = self.create_publisher(PoseStamped, f"{prefix}/pose", 10)
+        self.path_pub = self.create_publisher(Path, f"{prefix}/path", 1)
+        self.optimised_path_pub = self.create_publisher(Path, f"{prefix}/optimised_path", 1) if self.backend == "gtsam" else None
+        self.map_pub = self.create_publisher(Marker, f"{prefix}/cones", 1)
+        self.detection_pub = self.create_publisher(ConeDetectionStamped, f"{prefix}/cone_detection", 1)
+        self.corr_pub = self.create_publisher(Vector3Stamped, f"{prefix}/correction", 10)
+        self.toolbox_corr_pub = self.create_publisher(Vector3Stamped, f"{prefix}/toolbox_correction", 10)
 
         self.create_subscription(Odometry, self.get_parameter("odom_topic").value, self.odom_callback, 50)
         self.create_subscription(SbgEkfNav, self.get_parameter("ekf_nav_topic").value, self.ekf_nav_callback, 10)
@@ -76,10 +88,11 @@ class LandmarkSlamNode(Node):
         self.create_timer(1.0, self.slow_publish)
 
         self.reset()
-        self.get_logger().info("---Landmark SLAM node initialised---")
+        self.get_logger().info(f"Landmark SLAM ready with {self.backend}")
 
     def reset(self):
-        self.slam = LandmarkEkfSlam(self.cfg)
+        self.slam = make_slam(self.cfg, self.backend, self.graph_cfg)
+        self.last_detection_t = None
         self.odom = deque(maxlen=2000)
         self.pending = deque()
         self.first = None
@@ -142,6 +155,11 @@ class LandmarkSlamNode(Node):
         mount = self.lidar_mount(msg.header.frame_id)
         if p is None or mount is None:
             return
+        if self.last_detection_t is not None and t <= self.last_detection_t:
+            self.get_logger().warn("ignoring duplicate or out-of-order cone frame", throttle_duration_sec=5)
+            return
+        self.last_detection_t = t
+        t0 = time.perf_counter()
         if self.first is None:
             self.first = p
         if self.prev is not None:
@@ -155,7 +173,6 @@ class LandmarkSlamNode(Node):
         lx = np.array([c.location.x for c in msg.cones])
         ly = np.array([c.location.y for c in msg.cones])
         bx, by, _ = compose(mount, (lx, ly, 0.0))
-        t0 = time.perf_counter()
         self.slam.update(np.c_[bx, by], t)
         self.update_ms.append((time.perf_counter() - t0) * 1e3)
 
@@ -187,7 +204,7 @@ class LandmarkSlamNode(Node):
         msg = TransformStamped()
         msg.header.stamp = to_msg_time(t)
         msg.header.frame_id = parent
-        msg.child_frame_id = MAP_FRAME
+        msg.child_frame_id = self.map_frame
         msg.transform.translation.x, msg.transform.translation.y = offset[0], offset[1]
         q = msg.transform.rotation
         q.x, q.y, q.z, q.w = yaw_quat(offset[2])
@@ -198,7 +215,7 @@ class LandmarkSlamNode(Node):
     def publish_pose(self, t, pose):
         msg = PoseStamped()
         msg.header.stamp = to_msg_time(t)
-        msg.header.frame_id = MAP_FRAME
+        msg.header.frame_id = self.map_frame
         msg.pose.position.x, msg.pose.position.y = pose[0], pose[1]
         q = msg.pose.orientation
         q.x, q.y, q.z, q.w = yaw_quat(pose[2])
@@ -206,7 +223,7 @@ class LandmarkSlamNode(Node):
 
         tr = TransformStamped()
         tr.header = msg.header
-        tr.child_frame_id = BASE_FRAME
+        tr.child_frame_id = self.child_frame
         tr.transform.translation.x, tr.transform.translation.y = pose[0], pose[1]
         tr.transform.rotation = msg.pose.orientation
         self.tf_pub.sendTransform(tr)
@@ -252,7 +269,7 @@ class LandmarkSlamNode(Node):
         wx, wy, _ = compose(self.first, (lm[:, 0], lm[:, 1], 0.0))
         m = Marker()
         m.header.stamp = to_msg_time(t)
-        m.header.frame_id = MAP_FRAME
+        m.header.frame_id = self.map_frame
         m.ns = "landmark_slam"
         m.type = Marker.SPHERE_LIST
         m.action = Marker.ADD
@@ -270,24 +287,32 @@ class LandmarkSlamNode(Node):
     def slow_publish(self):
         if not self.path:
             return
-        msg = Path()
-        msg.header.stamp = to_msg_time(self.path[-1][0])
-        msg.header.frame_id = MAP_FRAME
-        for t, x, y, yaw in self.path[::2]:
-            ps = PoseStamped()
-            ps.header.stamp = to_msg_time(t)
-            ps.header.frame_id = MAP_FRAME
-            ps.pose.position.x, ps.pose.position.y = x, y
-            q = ps.pose.orientation
-            q.x, q.y, q.z, q.w = yaw_quat(yaw)
-            msg.poses.append(ps)
-        self.path_pub.publish(msg)
+        self.path_pub.publish(self.path_message(self.path))
+        if self.optimised_path_pub is not None:
+            poses = self.slam.trajectory()
+            world = np.column_stack(compose(self.first, tuple(poses.T)))
+            path = np.column_stack((self.slam.timestamps, world))
+            self.optimised_path_pub.publish(self.path_message(path))
         if self.update_ms:
             self.get_logger().info(
                 f"{self.slam.n_landmarks} cones, update {np.mean(self.update_ms):.1f} ms avg "
                 f"{np.max(self.update_ms):.1f} ms max",
                 throttle_duration_sec=5,
             )
+
+    def path_message(self, path):
+        msg = Path()
+        msg.header.stamp = to_msg_time(path[-1][0])
+        msg.header.frame_id = self.map_frame
+        for t, x, y, yaw in path[::2]:
+            ps = PoseStamped()
+            ps.header.stamp = to_msg_time(t)
+            ps.header.frame_id = self.map_frame
+            ps.pose.position.x, ps.pose.position.y = x, y
+            q = ps.pose.orientation
+            q.x, q.y, q.z, q.w = yaw_quat(yaw)
+            msg.poses.append(ps)
+        return msg
 
 
 def main(args=None):

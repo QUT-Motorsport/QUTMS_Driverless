@@ -57,6 +57,8 @@ class LandmarkSlamResult:
     unmatched: int
     update_ms: np.ndarray  # time per update
     snapshots: list  # cone map over time
+    optimised_pose: np.ndarray | None = None  # final graph solution, uses future observations
+    diagnostics: dict | None = None
 
     def pose_source(self, odom: PoseSource, name="landmark", description="Cone-landmark EKF-SLAM (offline)"):
         """corrected pose over time"""
@@ -81,6 +83,7 @@ class LandmarkEkfSlam:
         self.candidates = []
         self.matched = 0
         self.unmatched = 0
+        self.last_matches = []
 
     @property
     def n_landmarks(self):
@@ -88,6 +91,9 @@ class LandmarkEkfSlam:
 
     def landmarks(self):
         return self.mu[3:].reshape(-1, 2)
+
+    def landmark_sigmas(self):
+        return np.sqrt(np.diag(self.P)[3:].reshape(-1, 2).sum(1))
 
     def predict(self, delta):
         """move by odometry"""
@@ -134,6 +140,7 @@ class LandmarkEkfSlam:
 
     def update(self, z, t):
         """update with cone detections"""
+        self.last_matches = []
         cfg = self.cfg
         r = np.hypot(z[:, 0], z[:, 1])
         z = z[(r < cfg.max_range) & (r > cfg.min_range)]
@@ -170,6 +177,7 @@ class LandmarkEkfSlam:
                 used_j.add(j)
                 matches.append((i, j))
         self.matched += len(matches)
+        self.last_matches = matches
 
         if matches:
             n = len(self.mu)
@@ -250,7 +258,17 @@ def heading_gate(t, used, max_age=1.0):
     return gate
 
 
-def run(cones: Cones, odom: PoseSource, cfg: LandmarkSlamConfig = LandmarkSlamConfig(), snapshot_period=0.5, heading_ok=None):
+def make_slam(cfg, backend="ekf", graph_cfg=None):
+    if backend == "ekf":
+        return LandmarkEkfSlam(cfg)
+    if backend == "gtsam":
+        from .gtsam_slam import GtsamLandmarkSlam
+        return GtsamLandmarkSlam(cfg, graph_cfg)
+    raise ValueError(f"unknown landmark backend: {backend}")
+
+
+def run(cones: Cones, odom: PoseSource, cfg: LandmarkSlamConfig = LandmarkSlamConfig(), snapshot_period=0.5, heading_ok=None,
+        backend="ekf", graph_cfg=None):
     """run slam over a bag, heading_ok says when to use the ins heading"""
     frame_t, inverse = np.unique(cones.t, return_inverse=True)
     use_heading = heading_ok(frame_t) if heading_ok else np.full(len(frame_t), False)
@@ -258,18 +276,18 @@ def run(cones: Cones, odom: PoseSource, cfg: LandmarkSlamConfig = LandmarkSlamCo
     mx, my, myaw = cones.mount
     bx, by, _ = compose((mx, my, myaw), (cones.x, cones.y, 0.0))
 
-    slam = LandmarkEkfSlam(cfg)
+    slam = make_slam(cfg, backend, graph_cfg)
     ts, poses, corrections, times, snapshots = [], [], [], [], []
     prev = None
     first = None
     for k in np.flatnonzero(valid):
+        t0 = time.perf_counter()
         p = (ox[k], oy[k], oyaw[k])
         if first is None:
             first = p
         if prev is not None:
             slam.predict(compose(_inverse(prev), p))
         prev = p
-        t0 = time.perf_counter()
         if cfg.heading_sigma > 0 and use_heading[k]:
             slam.update_heading(p[2] - first[2], cfg.heading_sigma)
         sel = inverse == k
@@ -291,15 +309,20 @@ def run(cones: Cones, odom: PoseSource, cfg: LandmarkSlamConfig = LandmarkSlamCo
         raise ValueError("no cone frames covered by odometry")
     lm = slam.landmarks()
     wx, wy, _ = compose(first, (lm[:, 0], lm[:, 1], 0.0))
-    diag = np.diag(slam.P)[3:].reshape(-1, 2)
+    optimised = None
+    if backend == "gtsam":
+        local = slam.trajectory()
+        optimised = np.column_stack(compose(first, tuple(local.T)))
     return LandmarkSlamResult(
         t=np.array(ts),
         pose=np.array(poses, dtype=float),
         correction=np.array(corrections, dtype=float),
         landmarks=np.c_[wx, wy],
-        landmark_sigma=np.sqrt(diag.sum(1)),
+        landmark_sigma=slam.landmark_sigmas(),
         matched=slam.matched,
         unmatched=slam.unmatched,
         update_ms=np.array(times),
         snapshots=snapshots,
+        optimised_pose=optimised,
+        diagnostics=slam.diagnostics() if backend == "gtsam" else {"matched": slam.matched, "unmatched": slam.unmatched},
     )
