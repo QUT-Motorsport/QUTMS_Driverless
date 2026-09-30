@@ -17,8 +17,7 @@ def generate_launch_description():
             os.path.join(get_package_share_path("nav_bringup"), "launch", "nav_stack_bringup.launch.py")
         ),
         launch_arguments=[
-            # ("use_sim_time", "True"),
-            ("use_sim_time", "False"),
+            ("use_sim_time", LaunchConfiguration("use_sim_time")),
         ],
     )
     # mapping/planning
@@ -52,6 +51,8 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
+            # true only for bag replay
+            DeclareLaunchArgument("use_sim_time", default_value="False"),
             stdout_linebuf_envvar,
             nav_stack_launch,
             grid_to_cone_node,

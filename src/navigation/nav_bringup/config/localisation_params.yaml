@@ -2,7 +2,6 @@
 
 odom_filter_node:
   ros__parameters:
-    use_sim_time: false
     reset_on_time_jump: true
     disabled_at_startup: false
 
@@ -90,7 +89,6 @@ odom_filter_node:
 
 navsat_transform_node:
   ros__parameters:
-    use_sim_time: false
 
     magnetic_declination_radians: 0.1937  # For lat/long Brisbane
     # yaw_offset: 3.14159265  # IMU reads 0 facing magnetic north, not east
