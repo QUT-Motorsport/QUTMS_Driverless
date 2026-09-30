@@ -61,8 +61,6 @@ class TrackdriveHandler(ShutdownNode):
         self.nav_through_poses_client = ActionClient(self, FollowPath, "follow_path")
 
         self.declare_parameter("debug", True)
-        # false when the mission is launched elsewhere
-        self.declare_parameter("launch_mission", True)
 
         if self.get_parameter("debug").value:
             self.get_logger().warn("---DEBUG MODE ENABLED---")
@@ -74,7 +72,6 @@ class TrackdriveHandler(ShutdownNode):
             self.last_lap_time = time.time()
             self.lap_trig_pub.publish(UInt8(data=0))
 
-        if self.get_parameter("debug").value and self.get_parameter("launch_mission").value:
             command = [
                 "stdbuf",
                 "-o",

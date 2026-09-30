@@ -213,8 +213,7 @@ def run_checks(m, configs=None):
         )
     drop = vel.get("ekf_speed_dropout_fraction")
     if drop is not None and drop > 0.02:
-        odom0 = loc_cfg.get("odom0_config", [])
-        vx_fused = len(odom0) > 6 and odom0[6]
+        vx_fused = any(len(loc_cfg.get(k, [])) > 6 and loc_cfg[k][6] for k in ("odom0_config", "twist0_config"))
         f.append(
             Finding(
                 WARN,
@@ -222,13 +221,14 @@ def run_checks(m, configs=None):
                 f"EKF speed drops below half the INS speed {drop * 100:.0f}% of the time while moving",
                 "The EKF (/odometry/filtered) speed is unreliable, which matches the note in nav2_params.yaml."
                 + (
-                    " localisation_params.yaml doesn't fuse x_dot from /imu/odometry, and use_control lets "
-                    "/control/nav_cmd_vel drive the velocity state."
+                    " localisation_params.yaml doesn't fuse forward speed from the ins"
                     if not vx_fused
                     else ""
                 ),
-                "Fuse vx (and vy) from /imu/odometry (odom0_config x_dot/y_dot = true) and set use_control: false, "
-                "then compare with this report on a replay.",
+                "Fuse vx (and vy) from the ins (x_dot/y_dot = true) and set use_control: false, "
+                "then compare with this report on a replay."
+                if not vx_fused
+                else "",
             )
         )
 

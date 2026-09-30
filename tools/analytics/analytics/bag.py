@@ -22,6 +22,7 @@ class BagData:
     static_tf: dict = field(default_factory=dict)  # static transforms
     frame_ids: dict = field(default_factory=dict)  # frame id per stream
     duration: float = 0.0
+    start: float = 0.0
 
     def has(self, *names):
         return all(n in self.streams and len(self.streams[n]["t_rx"]) > 1 for n in names)
@@ -81,4 +82,5 @@ def read_bag(path, topics=None):
 
     data.streams = {name: {k: np.array([r[k] for r in rs], dtype=float) for k in rs[0]} for name, rs in rows.items()}
     data.duration = (t_last - t_first) if t_first is not None else 0.0
+    data.start = t_first or 0.0
     return data

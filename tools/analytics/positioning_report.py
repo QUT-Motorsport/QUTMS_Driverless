@@ -12,11 +12,10 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from analytics import checks, report  # noqa: E402
+from analytics import carconfig, checks, report  # noqa: E402
 from analytics.bag import read_bag  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-DEFAULT_CONFIG_DIR = os.path.join(REPO, "src", "navigation", "nav_bringup", "config")
 LEVEL_TAGS = {checks.ERROR: "ERROR", checks.WARN: "WARN ", checks.INFO: "info ", checks.OK: "ok   "}
 
 
@@ -92,21 +91,30 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("bags", nargs="+", help="bags to check")
     p.add_argument("--out", help="output folder")
-    p.add_argument("--config-dir", default=DEFAULT_CONFIG_DIR, help="car config folder")
+    p.add_argument("--config-ref", default="origin/dev/nav-review", help="branch the car ran, configs are taken at the bag date")
+    p.add_argument("--config-dir", help="use this config folder instead")
     p.add_argument("--no-fit", action="store_true", help="skip the lidar fit")
     p.add_argument("--no-plots", action="store_true")
     args = p.parse_args()
 
-    configs = checks.load_configs(args.config_dir)
     args.bags = list(dict.fromkeys(os.path.abspath(b) for b in args.bags))  # remove duplicates
     results = []
     for bag in args.bags:
         data = read_bag(bag)
+        if args.config_dir:
+            configs = checks.load_configs(args.config_dir)
+        else:
+            configs = carconfig.load(REPO, args.config_ref, data.start, data)
         m, extras = report.analyse(data, fit=not args.no_fit, configs=configs)
+        m["config"] = {k: configs.get(k) for k in ("ref", "commit", "commit_date", "controller_error")} if not args.config_dir else args.config_dir
         stem = os.path.splitext(os.path.basename(bag.rstrip("/")))[0]
         out_dir = os.path.join(args.out or os.path.join(os.path.dirname(os.path.abspath(bag)), "reports"), stem)
         path = report.write(m, extras, data, out_dir, make_plots=not args.no_plots)
         print_findings(m)
+        if isinstance(m["config"], dict):
+            c = m["config"]
+            check = "" if c["controller_error"] is None else f", steering matches to {c['controller_error']:.1f}"
+            print(f"  config: {c['ref']} at {c['commit']} ({c['commit_date']}){check}")
         print(f"  report: {path}")
         results.append(m)
 

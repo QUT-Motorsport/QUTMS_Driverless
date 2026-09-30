@@ -13,7 +13,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from analytics import cone_map, plots, slam  # noqa: E402
+from analytics import carconfig, cone_map, plots, slam  # noqa: E402
 from analytics import tracking as tr  # noqa: E402
 from analytics.bag import read_bag  # noqa: E402
 from analytics.geometry import pose_sources  # noqa: E402
@@ -29,8 +29,11 @@ TOPICS = [
 ]
 
 
-def analyse(path, cfg, threshold):
+def analyse(path, control_ref, threshold):
     d = read_bag(path, topics=TOPICS)
+    commit = carconfig.load(REPO, control_ref, d.start, d)["commit"]
+    cfg = tr.ControlConfig.from_git(REPO, commit)
+    cfg.source = f"{control_ref} at {commit}"
     if not d.has("midline", "drive_cmd", "cmd_vel", "ins_odom", "tf_track_odom"):
         return None, "missing path, command, slam or odometry topics"
     src = pose_sources(d)
@@ -125,10 +128,9 @@ def main():
     p.add_argument("--control-ref", default="origin/dev/nav-review", help="branch the car's controller came from")
     p.add_argument("--no-plots", action="store_true")
     args = p.parse_args()
-    cfg = tr.ControlConfig.from_git(REPO, args.control_ref)
 
     for bag in dict.fromkeys(os.path.abspath(b) for b in args.bags):
-        m, x = analyse(bag, cfg, args.threshold)
+        m, x = analyse(bag, args.control_ref, args.threshold)
         name = os.path.basename(bag)
         if m is None:
             print(f"\n=== {name}: skipped, {x}")
