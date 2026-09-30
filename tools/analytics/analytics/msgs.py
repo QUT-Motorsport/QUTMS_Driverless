@@ -244,4 +244,5 @@ CONVERTERS = {
     "/vehicle/wheel_twist": twist_stamped("wheel_twist"),
     "/control/driving_command": ackermann("drive_cmd"),
     "/planning/midline_path": path("midline"),
+    "/sim/truth": odometry("sim_truth"),
 }

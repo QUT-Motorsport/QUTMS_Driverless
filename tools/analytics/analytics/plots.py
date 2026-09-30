@@ -230,3 +230,21 @@ def steering_fit(achieved, predicted, path):
     ax.set_title("Steering response")
     ax.legend(loc="upper left", ncols=2)
     return _save(fig, path)
+
+
+def margin_map(m, cones, events, path):
+    """car path coloured by distance to the nearest cone"""
+    fig, ax = plt.subplots(figsize=(7, 6))
+    ax.scatter(cones[:, 0], cones[:, 1], s=12, color=MUTED, label="cones (landmark map)", zorder=1)
+    margin = np.fmin(m["left"], m["right"])
+    ok = ~np.isnan(margin)
+    sc = ax.scatter(m["x"][ok], m["y"][ok], c=np.clip(margin[ok], -0.3, 1.0), cmap="RdYlBu", vmin=-0.3, vmax=1.0, s=5, zorder=2)
+    fig.colorbar(sc, ax=ax, label="margin to nearest cone (m)")
+    for k, e in enumerate(events):
+        ax.annotate(str(k + 1), (m["x"][e["i"]], m["y"][e["i"]]), color=TEXT, fontsize=8, fontweight="bold", zorder=3)
+    ax.set_aspect("equal", adjustable="datalim")
+    ax.set_xlabel("x (m)")
+    ax.set_ylabel("y (m)")
+    ax.set_title("How close the car came to the cones")
+    ax.legend(loc="upper left")
+    return _save(fig, path)
