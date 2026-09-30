@@ -9,6 +9,7 @@ from .cone_map import Cones
 from .geometry import PoseSource, compose, wrap
 
 CHI2_2DOF = {0.95: 5.991, 0.99: 9.210, 0.999: 13.816}
+CHI2_3DOF = {0.95: 7.815, 0.99: 11.345, 0.999: 16.266}
 
 
 @dataclass
@@ -22,6 +23,11 @@ class LandmarkSlamConfig:
     # ins heading prior, 0 to turn off
     heading_sigma: float = np.radians(0.5)
     heading_max_age: float = 1.0
+    # slam_toolbox pose as a weak anchor for dual slam, 0 to turn off
+    anchor_sigma_xy: float = 0.0
+    anchor_sigma_yaw: float = np.radians(2.0)
+    anchor_period: float = 1.0
+    anchor_gate: float = CHI2_3DOF[0.999]
     # measurement noise
     meas_sigma: float = 0.08
     meas_sigma_per_m: float = 0.005
@@ -57,6 +63,7 @@ class LandmarkSlamResult:
     unmatched: int
     update_ms: np.ndarray  # time per update
     snapshots: list  # cone map over time
+    anchor: dict = None  # toolbox anchor counts
 
     def pose_source(self, odom: PoseSource, name="landmark", description="Cone-landmark EKF-SLAM (offline)"):
         """corrected pose over time"""
@@ -118,6 +125,20 @@ class LandmarkEkfSlam:
         self.mu[2] = wrap(self.mu[2])
         self.P = self.P - np.outer(K, self.P[2, :])
         self.P = 0.5 * (self.P + self.P.T)
+
+    def update_pose(self, z, sigma_xy, sigma_yaw, gate):
+        """pull the pose towards another estimate, cones move with it"""
+        nu = np.array([z[0] - self.mu[0], z[1] - self.mu[1], wrap(z[2] - self.mu[2])])
+        S = self.P[:3, :3] + np.diag([sigma_xy**2, sigma_xy**2, sigma_yaw**2])
+        d2 = float(nu @ np.linalg.solve(S, nu))
+        if d2 > gate:
+            return d2, False
+        K = np.linalg.solve(S, self.P[:3, :]).T
+        self.mu = self.mu + K @ nu
+        self.mu[2] = wrap(self.mu[2])
+        self.P = self.P - K @ S @ K.T
+        self.P = 0.5 * (self.P + self.P.T)
+        return d2, True
 
     def _meas_var(self, r):
         return (self.cfg.meas_sigma + self.cfg.meas_sigma_per_m * r) ** 2
@@ -232,6 +253,52 @@ class LandmarkEkfSlam:
         self.mu = np.r_[self.mu, lx, ly]
 
 
+class ToolboxAnchor:
+    """slam_toolbox pose as a gated anchor for the landmark map
+
+    averages the disagreement over each period so only slow drift is corrected
+    """
+
+    def __init__(self, cfg: LandmarkSlamConfig):
+        self.cfg = cfg
+        self.offset = None  # toolbox map to landmark map
+        self.last_t = None
+        self.window = []  # disagreement since the last anchor
+        self.accepted = 0
+        self.rejected = 0
+        self.d2 = []
+
+    def update(self, slam: LandmarkEkfSlam, t, toolbox_pose):
+        """toolbox_pose is the car pose in the toolbox map at time t"""
+        cfg = self.cfg
+        if cfg.anchor_sigma_xy <= 0 or toolbox_pose is None:
+            return
+        if self.offset is None:
+            # line up the two maps at the first toolbox pose
+            self.offset = compose(tuple(slam.mu[:3]), _inverse(toolbox_pose))
+            self.last_t = t
+            return
+        z = compose(self.offset, toolbox_pose)
+        self.window.append((z[0] - slam.mu[0], z[1] - slam.mu[1], wrap(z[2] - slam.mu[2])))
+        if t - self.last_t < cfg.anchor_period:
+            return
+        nu = np.mean(self.window, axis=0)
+        self.last_t, self.window = t, []
+        d2, ok = slam.update_pose(slam.mu[:3] + nu, cfg.anchor_sigma_xy, cfg.anchor_sigma_yaw, cfg.anchor_gate)
+        self.d2.append(d2)
+        self.accepted += ok
+        self.rejected += not ok
+
+    def stats(self):
+        d2 = np.array(self.d2)
+        return {
+            "accepted": self.accepted,
+            "rejected": self.rejected,
+            "d2_p50": float(np.median(d2)) if len(d2) else None,
+            "d2_p95": float(np.percentile(d2, 95)) if len(d2) else None,
+        }
+
+
 def heading_gate(t, used, max_age=1.0):
     """latest heading status at or before a measurement"""
     t, used = np.asarray(t), np.asarray(used, dtype=bool)
@@ -250,15 +317,18 @@ def heading_gate(t, used, max_age=1.0):
     return gate
 
 
-def run(cones: Cones, odom: PoseSource, cfg: LandmarkSlamConfig = LandmarkSlamConfig(), snapshot_period=0.5, heading_ok=None):
-    """run slam over a bag, heading_ok says when to use the ins heading"""
+def run(cones: Cones, odom: PoseSource, cfg: LandmarkSlamConfig = LandmarkSlamConfig(), snapshot_period=0.5, heading_ok=None, toolbox: PoseSource = None):
+    """run slam over a bag, heading_ok says when to use the ins heading, toolbox anchors the map"""
     frame_t, inverse = np.unique(cones.t, return_inverse=True)
     use_heading = heading_ok(frame_t) if heading_ok else np.full(len(frame_t), False)
     ox, oy, oyaw, valid = odom.at(frame_t)
     mx, my, myaw = cones.mount
     bx, by, _ = compose((mx, my, myaw), (cones.x, cones.y, 0.0))
 
+    if toolbox is not None:
+        tx, ty, tyaw, t_valid = toolbox.at(frame_t)
     slam = LandmarkEkfSlam(cfg)
+    anchor = ToolboxAnchor(cfg)
     ts, poses, corrections, times, snapshots = [], [], [], [], []
     prev = None
     first = None
@@ -274,6 +344,9 @@ def run(cones: Cones, odom: PoseSource, cfg: LandmarkSlamConfig = LandmarkSlamCo
             slam.update_heading(p[2] - first[2], cfg.heading_sigma)
         sel = inverse == k
         slam.update(np.c_[bx[sel], by[sel]], frame_t[k])
+        if toolbox is not None and t_valid[k]:
+            # toolbox pose relative to where landmark slam started
+            anchor.update(slam, frame_t[k], compose(_inverse(first), (tx[k], ty[k], tyaw[k])))
         times.append((time.perf_counter() - t0) * 1e3)
 
         # start at the first odometry pose
@@ -302,4 +375,5 @@ def run(cones: Cones, odom: PoseSource, cfg: LandmarkSlamConfig = LandmarkSlamCo
         unmatched=slam.unmatched,
         update_ms=np.array(times),
         snapshots=snapshots,
+        anchor=anchor.stats() if toolbox is not None else None,
     )

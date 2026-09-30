@@ -9,8 +9,8 @@ import numpy as np  # noqa: E402
 from . import sbg  # noqa: E402
 
 # colour per pose source
-SOURCE_COLOURS = {"ins": "#2a78d6", "ekf": "#eb6834", "slam": "#1baf7a", "landmark": "#4a3aa7"}
-SOURCE_LABELS = {"ins": "INS", "ekf": "EKF", "slam": "slam_toolbox", "landmark": "landmark SLAM"}
+SOURCE_COLOURS = {"ins": "#2a78d6", "ekf": "#eb6834", "slam": "#1baf7a", "landmark": "#4a3aa7", "dual": "#c03f8c"}
+SOURCE_LABELS = {"ins": "INS", "ekf": "EKF", "slam": "slam_toolbox", "landmark": "landmark SLAM", "dual": "dual SLAM"}
 SURFACE, TEXT, TEXT_2, GRID, MUTED = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df", "#9a9893"
 
 plt.rcParams.update(

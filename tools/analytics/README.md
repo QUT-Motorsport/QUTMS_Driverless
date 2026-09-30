@@ -28,6 +28,8 @@ reports it is using dual antenna heading.
 # offline A/B on bags, writes bags/reports/<bag>/slam_ab.json and figures
 python3 tools/analytics/slam_ab.py bags/trackdrive-*.mcap
 python3 tools/analytics/slam_ab.py <bag> --set meas_sigma=0.1
+# dual is landmark slam anchored to the recorded slam_toolbox pose, --no-dual to skip
+python3 tools/analytics/slam_ab.py <bag> --dual-set anchor_sigma_xy=1.0 --dual-set anchor_period=5
 
 # live next to a bag or replay.launch.py, view in foxglove
 python3 tools/analytics/landmark_slam_node.py --ros-args -p use_sim_time:=true
