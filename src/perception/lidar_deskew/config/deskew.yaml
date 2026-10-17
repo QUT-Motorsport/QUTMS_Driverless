@@ -1,0 +1,6 @@
+lidar_deskew_node:
+  ros__parameters:
+    fixed_frame: odom
+    target_frame: velodyne
+    sample_period: 0.005  # s
+    max_range: 60.0  # m
