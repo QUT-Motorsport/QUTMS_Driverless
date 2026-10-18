@@ -9,6 +9,9 @@ SteeringActuator::SteeringActuator(const rclcpp::NodeOptions &options) : Node("s
     this->declare_parameter<int>("velocity", 10000);
     this->declare_parameter<int>("acceleration", 2000);
     this->declare_parameter<int>("max_position", 7500);
+    this->declare_parameter<double>("counts_per_degree", -82.0);
+    this->declare_parameter<double>("counts_at_zero", 109.0);
+    this->declare_parameter<double>("command_offset", 8.0);
 
     this->update_parameters(rcl_interfaces::msg::ParameterEvent());
 
@@ -70,6 +73,9 @@ void SteeringActuator::update_parameters(const rcl_interfaces::msg::ParameterEve
     current_velocity_ = this->get_parameter("velocity").as_int();
     current_acceleration_ = this->get_parameter("acceleration").as_int();
     max_position_ = this->get_parameter("max_position").as_int();
+    counts_per_degree_ = this->get_parameter("counts_per_degree").as_double();
+    counts_at_zero_ = this->get_parameter("counts_at_zero").as_double();
+    command_offset_ = this->get_parameter("command_offset").as_double();
 }
 
 void SteeringActuator::configure_c5e() {
@@ -109,7 +115,7 @@ void SteeringActuator::steering_angle_callback(const std_msgs::msg::Float32::Sha
     if (!steering_ang_received_ && initial_enc_saved_) {
         steering_ang_received_ = true;
         // Calcualed equation was {Encoder value} = 82.493 * {Steering Angle} - 109.22
-        offset_ = int32_t(-82 * (msg->data) + 109) - initial_enc_;
+        offset_ = int32_t(counts_per_degree_ * msg->data + counts_at_zero_) - initial_enc_;
         RCLCPP_INFO(this->get_logger(), "Steering angle received, offset: %d", offset_);
     }
 
@@ -120,7 +126,8 @@ void SteeringActuator::steering_angle_callback(const std_msgs::msg::Float32::Sha
 void SteeringActuator::driving_command_callback(const ackermann_msgs::msg::AckermannDriveStamped::SharedPtr msg) {
     if (!(motor_enabled_ && steering_ang_received_)) return;
     // Use 1 equation for both left and right turns
-    int32_t target = int32_t(-82 * (msg->drive.steering_angle + 8) + 109) - offset_;
+    int32_t target =
+        int32_t(counts_per_degree_ * (msg->drive.steering_angle + command_offset_) + counts_at_zero_) - offset_;
     // Clamp target to max
     target = std::max(std::min(target, max_position_ - offset_), -max_position_ - offset_);
     RCLCPP_INFO_THROTTLE(this->get_logger(), *this->get_clock(), 250, "Target: %f = %d", msg->drive.steering_angle,

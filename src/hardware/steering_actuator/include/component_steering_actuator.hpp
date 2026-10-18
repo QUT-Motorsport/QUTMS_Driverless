@@ -154,6 +154,9 @@ class SteeringActuator : public rclcpp::Node, public CanInterface {
 
     // params
     int max_position_;
+    double counts_per_degree_;
+    double counts_at_zero_;
+    double command_offset_;
 
     c5e_state desired_state_ = states[RTSO];
     c5e_state current_state_ = states[NRTSO];

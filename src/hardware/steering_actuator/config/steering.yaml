@@ -2,4 +2,4 @@ steering_actuator_node:
   ros__parameters:
     velocity: 5000
     acceleration: 2000
-    max_position: 9500
+    # max_position and angle to counts come from vehicle_config

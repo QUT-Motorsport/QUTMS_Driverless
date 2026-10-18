@@ -7,6 +7,7 @@
 import argparse
 import math
 import os
+import sys
 
 import numpy as np
 import yaml
@@ -233,6 +234,7 @@ def main():
     p.add_argument("--settle", type=float, default=4.0, help="s after a step before samples count")
     p.add_argument("--span", type=float, default=45.0, help="command range either side of centre for the linear fit")
     p.add_argument("--plot", nargs="?", const="", help="save a path image, next to the output yaml by default")
+    p.add_argument("--vehicle", help="also save the result to this car's calibration in vehicle_config")
     args = p.parse_args()
 
     d = read(args.bag)
@@ -261,6 +263,22 @@ def main():
     print(f"\nwrote {out}")
     if args.plot is not None:
         plot(d, rows, cal, args.plot or os.path.splitext(out)[0] + ".png")
+    if args.vehicle:
+        save_to_vehicle(args.vehicle, args.bag, cal)
+
+
+def save_to_vehicle(name, bag, cal):
+    try:
+        import vehicle_config
+    except ImportError:
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "src", "common", "vehicle_config"))
+        import vehicle_config
+    name = vehicle_config.resolve_name(name)
+    keep = ["centre_command", "gain_curvature_per_command", "slack_command", "fit_rms_curvature", "fit_runs"]
+    data = {"steering": {"calibration": {k: cal[k] for k in keep}}}
+    data["steering"]["calibration"]["bag"] = os.path.basename(os.path.abspath(bag.rstrip("/")))
+    path = vehicle_config.write_layer(name, "calibration/steering", data, header="from fit_steering_calibration.py")
+    print(f"wrote {path}, rebuild vehicle_config to install it")
 
 
 if __name__ == "__main__":
