@@ -1,0 +1,18 @@
+# QEV6 as built, overrides model.yaml
+
+steering:
+  # rad
+  max_road_wheel_angle: 0.28
+  actuator:
+    # stepper counts per degree of steering wheel
+    counts_per_degree: -82.0
+    counts_at_zero: 109.0
+    # degrees
+    command_offset: 8.0
+    max_position: 9500
+
+sensors:
+  lidar:
+    # from mid wheelbase at wheel centre height
+    xyz: [-0.3, 0.0, 0.85]
+    rpy: [0.0, 0.0, 0.0]

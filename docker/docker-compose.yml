@@ -33,6 +33,8 @@ services:
       # Allows graphical programs in the container.
       - DISPLAY=${DISPLAY}
       - QT_X11_NO_MITSHM=1
+      # car to load parameters for, see vehicle_config
+      - QUTMS_VEHICLE=${QUTMS_VEHICLE:-}
     volumes:
       # /dev/shm is mounted in so that two foxy containers can talk to each other when using net=host, see: https://answers.ros.org/question/370595/ros2-foxy-nodes-cant-communicate-through-docker-container-border/
       - /dev/shm:/dev/shm

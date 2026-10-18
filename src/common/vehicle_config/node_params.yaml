@@ -1,0 +1,20 @@
+# node name: {parameter: vehicle key}
+
+steering_actuator_node:
+  max_position: steering.actuator.max_position
+  counts_per_degree: steering.actuator.counts_per_degree
+  counts_at_zero: steering.actuator.counts_at_zero
+  command_offset: steering.actuator.command_offset
+
+vel_to_ackermann_node:
+  wheelbase: geometry.wheelbase
+
+urdf:
+  wheelbase: geometry.wheelbase
+  track_front: geometry.track_front
+  track_rear: geometry.track_rear
+  wheel_radius: tyre.radius
+  wheel_width: tyre.width
+  steering_limit: steering.max_road_wheel_angle
+  lidar_xyz: sensors.lidar.xyz
+  lidar_rpy: sensors.lidar.rpy
