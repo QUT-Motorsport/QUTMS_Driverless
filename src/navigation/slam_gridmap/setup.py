@@ -24,6 +24,7 @@ setup(
     entry_points={
         "console_scripts": [
             "gridmap_to_cone_detection_node = slam_gridmap.node_gridmap_to_cone_detection:main",
+            "velocity_relay_node = slam_gridmap.node_velocity_relay:main",
         ],
     },
 )
