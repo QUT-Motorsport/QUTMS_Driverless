@@ -14,7 +14,7 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(Threads REQUIRED)
 
-add_library(mppi_core SHARED src/path.cpp src/corridor.cpp)
+add_library(mppi_core SHARED src/path.cpp src/corridor.cpp src/bicycle.cpp)
 target_include_directories(mppi_core PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include/${PROJECT_NAME}>)
