@@ -25,11 +25,11 @@ struct Params {
     double car_half_width = 0.8;  // m
 
     double w_progress = 10.0;
-    double w_lateral = 2.0;
+    double w_lateral = 10.0;
     double w_boundary = 500.0;
     double w_speed = 10.0;
     double w_lat_accel = 5.0;
-    double w_steer_rate = 2.0;
+    double w_steer_rate = 0.5;
 };
 
 struct Command {
