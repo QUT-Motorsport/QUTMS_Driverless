@@ -20,6 +20,8 @@ find_package(yaml-cpp REQUIRED)
 add_library(${PROJECT_NAME} SHARED
   src/car.cpp
   src/tyre.cpp
+  src/kinematics.cpp
+  src/powertrain.cpp
 )
 target_include_directories(${PROJECT_NAME} PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
