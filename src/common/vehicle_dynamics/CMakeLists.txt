@@ -22,6 +22,8 @@ add_library(${PROJECT_NAME} SHARED
   src/tyre.cpp
   src/kinematics.cpp
   src/powertrain.cpp
+  src/model.cpp
+  src/simulator.cpp
 )
 target_include_directories(${PROJECT_NAME} PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
