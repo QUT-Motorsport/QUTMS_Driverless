@@ -24,6 +24,7 @@ add_library(${PROJECT_NAME} SHARED
   src/powertrain.cpp
   src/model.cpp
   src/simulator.cpp
+  src/analysis.cpp
 )
 target_include_directories(${PROJECT_NAME} PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -31,12 +32,16 @@ target_include_directories(${PROJECT_NAME} PUBLIC
 )
 target_link_libraries(${PROJECT_NAME} PUBLIC Eigen3::Eigen yaml-cpp ament_index_cpp::ament_index_cpp)
 
+add_executable(check src/check.cpp)
+target_link_libraries(check ${PROJECT_NAME})
+
 install(DIRECTORY include/ DESTINATION include)
 install(TARGETS ${PROJECT_NAME} EXPORT export_${PROJECT_NAME}
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION bin
 )
+install(TARGETS check DESTINATION lib/${PROJECT_NAME})
 
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
 ament_export_dependencies(ament_index_cpp Eigen3 yaml_cpp_vendor yaml-cpp)
