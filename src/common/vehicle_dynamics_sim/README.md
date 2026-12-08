@@ -9,7 +9,7 @@ ros2 launch vehicle_dynamics_sim sim.launch.py track:=FSDS_Training target_speed
 ros2 launch vehicle_dynamics_sim sim.launch.py track:=none     # empty plane, drive it yourself
 ```
 
-Then in Foxglove: open a connection to `ws://localhost:8765` and import `foxglove/vehicle_dynamics.json` (Layouts, Import from file). It has the 3D view following the car, plots of speed, lateral response, tyre loads, slip angles and steering forces, and a teleop pad.
+Then in Foxglove: open a connection to `ws://localhost:8765` and import `tools/telemetry_dashboards/vehicle_dynamics_sim.json` from the repo root (Layouts, Import from file). It has the 3D view following the car, plots of speed, lateral response, tyre loads, slip angles and steering forces, and a teleop pad.
 
 `track` is a csv path or the name of a world in `qutms_sim/worlds` (found installed or in `src/QUTMS_AV_Sim`).
 

@@ -414,6 +414,7 @@ class SimNode : public rclcpp::Node {
             Marker k;
             k.header.stamp = stamp;
             k.header.frame_id = frame;
+            k.frame_locked = frame == base_frame_;
             k.ns = ns;
             k.id = id;
             k.type = type;

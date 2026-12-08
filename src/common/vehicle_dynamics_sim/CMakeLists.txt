@@ -43,7 +43,7 @@ target_link_libraries(sim_node
 )
 
 install(TARGETS sim_node DESTINATION lib/${PROJECT_NAME})
-install(DIRECTORY launch foxglove DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 
 ament_export_dependencies(rosidl_default_runtime)
 ament_package()
