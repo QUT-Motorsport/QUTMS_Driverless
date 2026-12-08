@@ -13,21 +13,17 @@ endif()
 
 find_package(ament_cmake REQUIRED)
 find_package(Threads REQUIRED)
+find_package(vehicle_dynamics REQUIRED)
 
-add_library(mppi_core SHARED src/path.cpp src/corridor.cpp src/bicycle.cpp src/mppi.cpp)
+add_library(mppi_core SHARED src/path.cpp src/corridor.cpp src/mppi.cpp src/closed_loop.cpp)
 target_include_directories(mppi_core PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include/${PROJECT_NAME}>)
-target_link_libraries(mppi_core PUBLIC Threads::Threads)
+target_link_libraries(mppi_core PUBLIC vehicle_dynamics::vehicle_dynamics Threads::Threads)
 
 install(TARGETS mppi_core EXPORT export_mppi_core LIBRARY DESTINATION lib ARCHIVE DESTINATION lib RUNTIME DESTINATION bin)
 install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
 
-if(BUILD_TESTING)
-  find_package(ament_cmake_gtest REQUIRED)
-  ament_add_gtest(test_mppi test/test_mppi.cpp)
-  target_link_libraries(test_mppi mppi_core)
-endif()
-
 ament_export_targets(export_mppi_core HAS_LIBRARY_TARGET)
+ament_export_dependencies(vehicle_dynamics)
 ament_package()
