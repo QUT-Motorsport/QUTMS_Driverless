@@ -1,0 +1,286 @@
+{
+  "configById": {
+    "3D!sim": {
+      "cameraState": {
+        "distance": 14,
+        "perspective": true,
+        "phi": 55,
+        "thetaOffset": 160,
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "followTf": "base_footprint",
+      "scene": {
+        "enableStats": false
+      },
+      "transforms": {
+        "editable": false
+      },
+      "topics": {
+        "/vehicle_dynamics/markers": {
+          "visible": true
+        },
+        "/vehicle_dynamics/track": {
+          "visible": true
+        }
+      },
+      "layers": {
+        "grid": {
+          "visible": true,
+          "layerId": "foxglove.Grid",
+          "frameId": "track",
+          "size": 200,
+          "divisions": 200,
+          "lineWidth": 0.5,
+          "color": "#9480ed40",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "order": 1
+        },
+        "car": {
+          "visible": true,
+          "layerId": "foxglove.Urdf",
+          "sourceType": "topic",
+          "topic": "/robot_description",
+          "displayMode": "auto",
+          "order": 2
+        }
+      }
+    },
+    "Plot!speed": {
+      "title": "speed (m/s), steer (rad)",
+      "paths": [
+        {
+          "value": "/vehicle_dynamics/state.speed",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "speed"
+        },
+        {
+          "value": "/vehicle_dynamics/state.steer",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "road wheel angle"
+        }
+      ],
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "isSynced": true,
+      "xAxisVal": "timestamp",
+      "followingViewWidth": 20,
+      "sidebarDimension": 240
+    },
+    "Plot!lat": {
+      "title": "lateral",
+      "paths": [
+        {
+          "value": "/vehicle_dynamics/state.ay",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "ay m/s2"
+        },
+        {
+          "value": "/vehicle_dynamics/state.yaw_rate",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "yaw rate rad/s"
+        },
+        {
+          "value": "/vehicle_dynamics/state.sideslip",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "sideslip rad"
+        }
+      ],
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "isSynced": true,
+      "xAxisVal": "timestamp",
+      "followingViewWidth": 20,
+      "sidebarDimension": 240
+    },
+    "Plot!fz": {
+      "title": "tyre loads (N)",
+      "paths": [
+        {
+          "value": "/vehicle_dynamics/state.fz[0]",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "FL"
+        },
+        {
+          "value": "/vehicle_dynamics/state.fz[1]",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "FR"
+        },
+        {
+          "value": "/vehicle_dynamics/state.fz[2]",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "RL"
+        },
+        {
+          "value": "/vehicle_dynamics/state.fz[3]",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "RR"
+        }
+      ],
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "isSynced": true,
+      "xAxisVal": "timestamp",
+      "followingViewWidth": 20,
+      "sidebarDimension": 240
+    },
+    "Plot!slip": {
+      "title": "slip angles (rad)",
+      "paths": [
+        {
+          "value": "/vehicle_dynamics/state.slip_angle[0]",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "FL"
+        },
+        {
+          "value": "/vehicle_dynamics/state.slip_angle[1]",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "FR"
+        },
+        {
+          "value": "/vehicle_dynamics/state.slip_angle[2]",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "RL"
+        },
+        {
+          "value": "/vehicle_dynamics/state.slip_angle[3]",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "RR"
+        }
+      ],
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "isSynced": true,
+      "xAxisVal": "timestamp",
+      "followingViewWidth": 20,
+      "sidebarDimension": 240
+    },
+    "Plot!steer": {
+      "title": "steering",
+      "paths": [
+        {
+          "value": "/vehicle_dynamics/state.rack_force",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "rack force N"
+        },
+        {
+          "value": "/vehicle_dynamics/state.steering_torque",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "wheel torque N m"
+        }
+      ],
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "isSynced": true,
+      "xAxisVal": "timestamp",
+      "followingViewWidth": 20,
+      "sidebarDimension": 240
+    },
+    "Teleop!drive": {
+      "topic": "/control/twist_cmd",
+      "publishRate": 10,
+      "upButton": {
+        "field": "linear-x",
+        "value": 15
+      },
+      "downButton": {
+        "field": "linear-x",
+        "value": 0.0
+      },
+      "leftButton": {
+        "field": "angular-z",
+        "value": 1.0
+      },
+      "rightButton": {
+        "field": "angular-z",
+        "value": -1.0
+      }
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {},
+  "playbackConfig": {
+    "speed": 1
+  },
+  "layout": {
+    "direction": "row",
+    "first": {
+      "direction": "column",
+      "first": "3D!sim",
+      "second": "Teleop!drive",
+      "splitPercentage": 82
+    },
+    "second": {
+      "direction": "column",
+      "first": {
+        "direction": "column",
+        "first": "Plot!speed",
+        "second": "Plot!lat"
+      },
+      "second": {
+        "direction": "column",
+        "first": {
+          "direction": "column",
+          "first": "Plot!fz",
+          "second": "Plot!slip"
+        },
+        "second": "Plot!steer",
+        "splitPercentage": 66
+      },
+      "splitPercentage": 40
+    },
+    "splitPercentage": 58
+  }
+}
