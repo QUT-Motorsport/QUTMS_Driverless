@@ -1,0 +1,13 @@
+# MPPI on the 15 dof model
+mppi_controller_node:
+  ros__parameters:
+    rate: 20.0
+    map_frame: track
+    base_frame: base_footprint
+    path_topic: planning/midline_path
+    velocity_topic: imu/velocity
+    # s
+    latency: 0.03
+    samples: 192
+    min_samples: 48
+    solve_budget: 0.02
