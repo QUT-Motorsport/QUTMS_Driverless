@@ -111,6 +111,53 @@ Tyre::Tyre(const TirFile& lat, const TirFile* lon_in, const TyreSettings& s) {
     alpha_ref = find_alpha_ref();
     kappa_ref = find_kappa_ref();
     tan_alpha_ref = std::tan(alpha_ref);
+    if (method == CombinedSlip::EllipseSlip) build_zero_slip_tables();
+}
+
+void Tyre::zero_slips(const Load& L, double& a0, double& k0) const {
+    a0 = k0 = 0;
+    double k = L.Kya;
+    if (std::abs(k) >= 1e-6) {
+        double a = -fy(L, 0) / k;
+        a -= fy(L, a) / k;
+        a0 = std::abs(a) < 0.2 ? a : 0.0;
+    }
+    double h = 1e-4;
+    k = (fx(L, h) - fx(L, -h)) / (2 * h);
+    if (std::abs(k) >= 1e-6) {
+        double xk = -fx(L, 0) / k;
+        xk -= fx(L, xk) / k;
+        k0 = std::abs(xk) < 0.1 ? xk : 0.0;
+    }
+}
+
+void Tyre::build_zero_slip_tables() {
+    zero_fz_max_ = 4 * std::max(FNOMIN, has_lon ? FNOMINX : 0.0);
+    a0_table_.assign(kZeroFz * kZeroGamma, 0.0);
+    k0_table_.assign(kZeroFz * kZeroGamma, 0.0);
+    for (int ig = 0; ig < kZeroGamma; ig++)
+        for (int iz = 0; iz < kZeroFz; iz++) {
+            double gamma = -kZeroGammaMax + 2 * kZeroGammaMax * ig / (kZeroGamma - 1);
+            double fz = std::max(1.0, zero_fz_max_ * iz / (kZeroFz - 1));
+            zero_slips(prepare(gamma, fz), a0_table_[ig * kZeroFz + iz], k0_table_[ig * kZeroFz + iz]);
+        }
+}
+
+void Tyre::zero_slips(double gamma, double Fz, double& a0, double& k0) const {
+    double fz = (Fz / zero_fz_max_) * (kZeroFz - 1), g = (gamma + kZeroGammaMax) / (2 * kZeroGammaMax) * (kZeroGamma - 1);
+    if (a0_table_.empty() || fz < 0 || fz > kZeroFz - 1 || g < 0 || g > kZeroGamma - 1) {
+        zero_slips(prepare(gamma, Fz), a0, k0);
+        return;
+    }
+    int iz = std::min(static_cast<int>(fz), kZeroFz - 2), ig = std::min(static_cast<int>(g), kZeroGamma - 2);
+    double tz = fz - iz, tg = g - ig;
+    auto at = [&](const std::vector<double>& t) {
+        const double* r0 = &t[ig * kZeroFz + iz];
+        const double* r1 = r0 + kZeroFz;
+        return (r0[0] * (1 - tz) + r0[1] * tz) * (1 - tg) + (r1[0] * (1 - tz) + r1[1] * tz) * tg;
+    };
+    a0 = at(a0_table_);
+    k0 = at(k0_table_);
 }
 
 Tyre Tyre::from_files(const std::string& lat, const std::string& lon, const TyreSettings& s) {
@@ -278,20 +325,8 @@ void Tyre::combined(double kappa, double alpha, double gamma, double Fz, double&
         Mz = mz(L, alpha, f0) * g * mzf;
         return;
     }
-    double a0 = 0, k0 = 0;
-    double k = L.Kya;
-    if (std::abs(k) >= 1e-6) {
-        double a = -fy(L, 0) / k;
-        a -= fy(L, a) / k;
-        a0 = std::abs(a) < 0.2 ? a : 0.0;
-    }
-    double h = 1e-4;
-    k = (fx(L, h) - fx(L, -h)) / (2 * h);
-    if (std::abs(k) >= 1e-6) {
-        double xk = -fx(L, 0) / k;
-        xk -= fx(L, xk) / k;
-        k0 = std::abs(xk) < 0.1 ? xk : 0.0;
-    }
+    double a0, k0;
+    zero_slips(gamma, Fz, a0, k0);
     double kp = kappa_ref;
     double ks = kappa - k0, as = alpha - a0;
     double sx = std::abs(ks) / kp, sy = std::abs(std::tan(as)) / tan_alpha_ref;
