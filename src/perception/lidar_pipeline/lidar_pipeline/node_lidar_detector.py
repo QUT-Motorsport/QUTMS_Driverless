@@ -138,6 +138,8 @@ class LiDARDetectorNode(Node):
         # LiDAR and Cone params
         self.declare_parameter("cone_size", 0.10)
         self.declare_parameter("cone_height", 0.30)
+        self.declare_parameter("min_height_span", 0.0)  # m, 0 is off
+        self.declare_parameter("max_points", 15)
 
         # DBSCAN Parameters
         # Neighbourhood Scan Size
@@ -156,6 +158,8 @@ class LiDARDetectorNode(Node):
 
         self.cone_size = self.get_parameter("cone_size").value
         self.cone_height = self.get_parameter("cone_height").value
+        self.min_height_span = self.get_parameter("min_height_span").value
+        self.max_points = self.get_parameter("max_points").value
 
         self.epsilon = self.get_parameter("epsilon").value
         self.min_points = self.get_parameter("min_points").value
@@ -187,6 +191,8 @@ class LiDARDetectorNode(Node):
         mask = (point_norms < self.lidar_range) & (point_norms > self.min_range)  # & (point_norms != 0)
         point_norms = point_norms[mask]
         object_points = object_points[mask]
+        if len(object_points) < self.min_points:
+            return
 
         # Step 10: Cluster objects DBScan
 
@@ -259,7 +265,7 @@ class LiDARDetectorNode(Node):
         mask = np.zeros(len(objects), dtype=bool)
         # iterate through objects
         for i in range(len(objects)):
-            if objects[i].size > 15:
+            if objects[i].size > self.max_points:
                 continue
 
             # object = [[x, y, z, intensity], [x, y, z, intensity], ...
@@ -267,6 +273,9 @@ class LiDARDetectorNode(Node):
             # dists = [0.1, 0.2, 0.3, ...]
 
             if np.max(dists) > self.cone_size:
+                continue
+
+            if self.min_height_span > 0 and np.ptp(objects[i]["z"]) < self.min_height_span:
                 continue
 
             # this object is a cone

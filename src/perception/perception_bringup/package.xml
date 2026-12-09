@@ -18,6 +18,8 @@
 
     <!-- Custom packages -->
     <exec_depend>lidar_pipeline</exec_depend>
+    <exec_depend>rslidar_sdk</exec_depend>
+  <exec_depend>lidar_deskew</exec_depend>
 
     <!-- Python -->
     <depend>python3-yaml</depend>

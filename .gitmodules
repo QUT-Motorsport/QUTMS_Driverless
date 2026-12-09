@@ -7,3 +7,9 @@
 [submodule "src/navigation/vector_pursuit_controller"]
 	path = src/navigation/vector_pursuit_controller
 	url = https://github.com/QUT-Motorsport/vector_pursuit_controller.git
+[submodule "src/hardware/rslidar_sdk"]
+	path = src/hardware/rslidar_sdk
+	url = https://github.com/QUT-Motorsport/rslidar_sdk.git
+[submodule "src/hardware/rslidar_msg"]
+	path = src/hardware/rslidar_msg
+	url = https://github.com/RoboSense-LiDAR/rslidar_msg.git

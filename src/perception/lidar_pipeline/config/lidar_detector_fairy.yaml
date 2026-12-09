@@ -1,0 +1,20 @@
+# RoboSense Fairy
+lidar_detector_node:
+  ros__parameters:
+    log_level: DEBUG
+    # Max range of points to process (metres)
+    lidar_range: 25
+    min_range: 3
+
+    # LiDAR and Cone params
+    cone_size: 0.12  # cluster radius
+
+    cone_height: 0.30
+    max_points: 120
+    min_height_span: 0.04  # filters flat ground points
+
+    # DBSCAN Parameters
+    # Neighbourhood Scan Size
+    epsilon: 0.3
+    # Number of points required to form a neighbourhood
+    min_points: 2  # 2-3 allows for long-range cone detection
