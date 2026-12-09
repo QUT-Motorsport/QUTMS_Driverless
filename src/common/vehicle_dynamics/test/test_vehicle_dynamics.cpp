@@ -79,10 +79,10 @@ TEST(Model, RollStiffness) {
 TEST(Model, StepSteer) {
     NEEDS_TYRES();
     StepSteer r = step_steer(model());
-    EXPECT_NEAR(deg(r.yaw_rate), -27.11, 0.1);
-    EXPECT_NEAR(r.ay / G, -0.670, 0.003);
-    EXPECT_NEAR(r.rack_force, -907, 5);
-    EXPECT_NEAR(r.steering_torque, 12.68, 0.1);
-    EXPECT_NEAR(deg(r.roll), -0.569, 0.005);
-    EXPECT_NEAR(r.lltd_front, 0.392, 0.002);
+    EXPECT_NEAR(deg(r.yaw_rate), -28.47, 0.1);
+    EXPECT_NEAR(r.ay / G, -0.703, 0.003);
+    EXPECT_NEAR(r.rack_force, -696, 5);
+    EXPECT_NEAR(r.steering_torque, 9.73, 0.1);
+    EXPECT_NEAR(deg(r.roll), -0.595, 0.005);
+    EXPECT_NEAR(r.lltd_front, 0.389, 0.002);
 }

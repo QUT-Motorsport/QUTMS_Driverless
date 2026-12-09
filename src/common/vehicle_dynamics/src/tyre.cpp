@@ -230,7 +230,7 @@ void Tyre::combined(double kappa, double alpha, double gamma, double Fz, double&
         double f0 = fy(L, alpha);
         Fx = fx(L, kappa) * g;
         Fy = f0 * g;
-        Mz = mz(L, alpha, f0);
+        Mz = mz(L, alpha, f0) * g;
         return;
     }
     if (method == CombinedSlip::EllipseForce) {
@@ -240,7 +240,7 @@ void Tyre::combined(double kappa, double alpha, double gamma, double Fz, double&
         double sc = r > 1 ? 1 / r : 1;
         Fx = fxp * sc * g;
         Fy = f0 * sc * g;
-        Mz = mz(L, alpha, f0) * sc;
+        Mz = mz(L, alpha, f0) * g * sc;
         return;
     }
     if (method == CombinedSlip::MagicFormula) {
@@ -275,7 +275,7 @@ void Tyre::combined(double kappa, double alpha, double gamma, double Fz, double&
         }
         Fx = fxc * g;
         Fy = fyc * g;
-        Mz = mz(L, alpha, f0) * mzf;
+        Mz = mz(L, alpha, f0) * g * mzf;
         return;
     }
     double a0 = 0, k0 = 0;
@@ -299,7 +299,7 @@ void Tyre::combined(double kappa, double alpha, double gamma, double Fz, double&
         double f0 = fy(L, alpha);
         Fx = fx(L, kappa) * g;
         Fy = f0 * g;
-        Mz = mz(L, alpha, f0);
+        Mz = mz(L, alpha, f0) * g;
         return;
     }
     double rho = n == 2 ? std::sqrt(sx * sx + sy * sy) : std::pow(std::pow(sx, n) + std::pow(sy, n), 1 / n);
@@ -309,7 +309,7 @@ void Tyre::combined(double kappa, double alpha, double gamma, double Fz, double&
     double fy_eq = fy(L, a_eq);
     Fx = fx(L, k_eq) * wx * g;
     Fy = fy_eq * wy * g;
-    Mz = mz(L, a_eq, fy_eq) * wy;
+    Mz = mz(L, a_eq, fy_eq) * g * wy;
 }
 
 void Tyre::vehicle_forces(bool left, double kappa, double alpha, double camber, double Fz, double& Fx, double& Fy,

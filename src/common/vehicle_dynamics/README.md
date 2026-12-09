@@ -5,7 +5,7 @@
 Body x, y, yaw, heave, roll and pitch, four wheel heights, four wheel spins and the steering rack, plus a lag on each tyre's slip angle.
 
 - **Suspension.** Double wishbone corners are solved once into tables of spindle direction, contact patch and wheel centre against wheel travel and rack travel. The push/pull rod rockers drive the heave and roll elements, or corner coil-overs. Springs are preloaded so the design pose is the static pose. Jacking comes from the contact patch path.
-- **Tyres.** PAC2002 from `.tir` files, lateral and longitudinal from separate fits if needed. Combined slip uses the file's own terms, or a friction ellipse when the fit has none.
+- **Tyres.** PAC2002 from `.tir` files, lateral and longitudinal from separate fits if needed. Combined slip uses the file's own terms, or a friction ellipse when the fit has none. `grip_scale` scales Fx, Fy and the aligning moment together, so the pneumatic trail stays the fitted one.
 - **Steering.** The rack is driven through the column stiffness, and the tyre forces push back on it, so the model gives rack force and steering wheel torque.
 - **Drive.** Motor torque curve, power limit, motor/inverter/pack limits, motor drag, brakes with bias, traction control and ABS.
 
@@ -45,6 +45,6 @@ The QEV6's numbers when this was built (`test/test_vehicle_dynamics.cpp`, the mo
 | static camber / toe | front -2.391 / -0.658 deg, rear -0.634 / 0 deg |
 | front wheel rate | 70.5 N/mm |
 | roll stiffness, with tyres | 557.9 N m/deg |
-| step steer, 50 km/h, 6 mm rack | yaw rate -27.11 deg/s, ay -0.670 g, roll -0.569 deg, rack force -907 N, steering torque 12.68 N m, front LLTD 0.392 |
+| step steer, 50 km/h, 6 mm rack | yaw rate -28.47 deg/s, ay -0.703 g, roll -0.595 deg, rack force -696 N, steering torque 9.73 N m, front LLTD 0.389 |
 
 The dampers and the body inertias are estimates, not measurements. Put measured values in the car's `setup.yaml`.
