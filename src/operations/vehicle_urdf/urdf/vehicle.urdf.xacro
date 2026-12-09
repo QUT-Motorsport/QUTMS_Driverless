@@ -56,7 +56,7 @@
 
       <joint name="${lr_prefix}_steering_hinge_joint" type="fixed">
         <origin xyz="${wheelbase / 2}
-                     ${lr_reflect * ((chassis_width - wheel_width) / 2)}
+                     ${lr_reflect * track_front / 2}
                      0"
                 rpy="0 0 0"/>
         <parent link="${chassis_link}"/>
@@ -81,7 +81,7 @@
     <xacro:macro name="rear_wheel" params="lr_prefix lr_reflect">
       <joint name="rear_${lr_prefix}_wheel_joint" type="fixed">
         <origin xyz="${-1 * wheelbase / 2}
-                     ${lr_reflect * ((chassis_width - wheel_width) / 2)}
+                     ${lr_reflect * track_rear / 2}
                      0"
                 rpy="0 0 0"/>
         <parent link="${chassis_link}"/>

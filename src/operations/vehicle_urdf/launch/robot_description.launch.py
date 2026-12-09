@@ -5,6 +5,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from vehicle_config.launch_utils import vehicle_arg, xacro_args
 import xacro
 
 
@@ -36,8 +37,10 @@ def process_xacro(context, *args, **kwargs):
     doc = xacro.process_file(
         xacro_path,
         mappings={
+            **xacro_args(context),
             "base_frame": base_frame,
             "display_car": display_car,
+            "display_wheels": get_argument(context, "display_wheels"),
         },
     )
     robot_description = doc.toprettyxml(indent="  ")
@@ -76,6 +79,7 @@ def process_xacro(context, *args, **kwargs):
 def generate_launch_description():
     return LaunchDescription(
         [
+            vehicle_arg(),
             DeclareLaunchArgument(
                 "base_frame",
                 default_value="base_footprint",
@@ -90,6 +94,11 @@ def generate_launch_description():
                 "display_car",
                 default_value="true",
                 description="Display the car in rviz",
+            ),
+            DeclareLaunchArgument(
+                "display_wheels",
+                default_value="true",
+                description="Display the wheels, off when the dynamics sim draws them",
             ),
             OpaqueFunction(function=process_xacro),
         ]
