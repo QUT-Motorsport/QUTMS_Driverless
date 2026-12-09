@@ -60,6 +60,12 @@ install(TARGETS mppi_component LIBRARY DESTINATION lib ARCHIVE DESTINATION lib R
 install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
 install(DIRECTORY config launch DESTINATION share/${PROJECT_NAME})
 
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_mppi test/test_mppi.cpp)
+  target_link_libraries(test_mppi mppi_core)
+endif()
+
 ament_export_targets(export_mppi_core HAS_LIBRARY_TARGET)
 ament_export_dependencies(rosidl_default_runtime vehicle_dynamics)
 ament_package()
