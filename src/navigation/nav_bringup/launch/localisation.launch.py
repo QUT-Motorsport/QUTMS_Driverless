@@ -38,6 +38,8 @@ def generate_launch_description():
         ],
     )
 
+    velocity_relay_node = Node(package="slam_gridmap", executable="velocity_relay_node", output="both")
+
     slam_toolbox_node = LifecycleNode(
         package="slam_toolbox",
         executable="async_slam_toolbox_node",
@@ -110,6 +112,7 @@ def generate_launch_description():
             declare_namespace_cmd,
             declare_log_level_cmd,
             declare_autostart_cmd,
+            velocity_relay_node,
             localisation_node,
             slam_toolbox_node,
             configure_event,
