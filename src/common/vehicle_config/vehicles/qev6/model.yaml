@@ -1,0 +1,469 @@
+# QEV6 design data
+# SI units, origin at the rear axle on the ground, x forward, y left, z up
+name: QEV6
+mass:
+  lap_sim_total: 293.0
+  chassis:
+    mass: 262.88
+    cg: [0.732, 0.0, 0.211]
+    inertia: [18.0, 70.0, 80.0]
+  steering_rack: 0.5
+tyre:
+  radius: 0.204
+  width: 0.19
+  lateral_file: Round_8_Hoosier_LC0_16x7p5_10_on_8in_10psi_PAC02_UM2.tir
+  longitudinal_file: Round_8_LC0_16x7p5_10psi_SCALED_Fx.tir
+  grip_scale: 0.65
+  combined_slip: auto
+  ellipse_exponent: 2.0
+  relaxation_length: 0.25
+  rolling_resistance: 0.02
+  wheel_inertia: 0.28
+  lap_sim:
+    mu_x: 1.12
+    load_sensitivity_x: 0.00035
+    mu_y: 1.36
+    load_sensitivity_y: 0.0004
+    cornering_stiffness_front: 40000.0
+    cornering_stiffness_rear: 40000.0
+steering:
+  rack_max_travel: 0.03175
+  rack_per_road_wheel_angle: -0.07741
+  rack_dof: true
+  rack_travel_per_rev: 0.0879
+  column_stiffness: 300.0
+  column_damping: 1.3
+  kingpin_inertia: 0.12
+  pinion_inertia: 0.001
+  rack_friction: 200.0
+  lock_overtravel: 0.03
+suspension:
+  front:
+    steered: true
+    rod: pull
+    rod_mount: upper_wishbone
+    springs: heave_roll
+    heave_spring: 105076.1
+    roll_spring: 52538.0
+    anti_roll_bar: 0.0
+    heave_damper:
+      bump: 3500.0
+      bump_high: 1400.0
+      bump_knee: 0.05
+      rebound: 5000.0
+      rebound_high: 2000.0
+      rebound_knee: 0.05
+    roll_damper:
+      bump: 2500.0
+      bump_high: 1000.0
+      bump_knee: 0.05
+      rebound: 3500.0
+      rebound_high: 1400.0
+      rebound_knee: 0.05
+    bump_stop: 0.035
+    droop_limit: -0.045
+    bump_stop_rate: 400000.0
+  rear:
+    steered: false
+    rod: push
+    rod_mount: upper_wishbone
+    springs: heave_roll
+    heave_spring: 105076.1
+    roll_spring: 113830.0
+    anti_roll_bar: 0.0
+    heave_damper:
+      bump: 3500.0
+      bump_high: 1400.0
+      bump_knee: 0.05
+      rebound: 5000.0
+      rebound_high: 2000.0
+      rebound_knee: 0.05
+    roll_damper:
+      bump: 2500.0
+      bump_high: 1000.0
+      bump_knee: 0.05
+      rebound: 3500.0
+      rebound_high: 1400.0
+      rebound_knee: 0.05
+    bump_stop: 0.035
+    droop_limit: -0.045
+    bump_stop_rate: 400000.0
+aero:
+  downforce_area: 4.240616
+  drag_area: 1.837752
+  frontal_area: 1.5150469
+  centre_of_pressure: [0.427, 0.0, 0.275]
+  air_density: 1.204
+brakes:
+  bias_front: 0.6
+  disc_diameter_front: 0.2
+  disc_diameter_rear: 0.2
+  pad_height_front: 0.03
+  pad_height_rear: 0.03
+  pad_mu_front: 0.27
+  pad_mu_rear: 0.27
+  piston_area_front: 0.0015835
+  piston_area_rear: 0.0015835
+  max_line_pressure: 7000000.0
+  faces: 2
+powertrain:
+  layout: rear
+  drive: hub_motors
+  motors: 2
+  motor_torque:
+  - [0.0, 17.0]
+  - [500.0, 17.0]
+  - [1000.0, 17.0]
+  - [1500.0, 17.0]
+  - [2000.0, 17.0]
+  - [2500.0, 17.0]
+  - [3000.0, 17.0]
+  - [3500.0, 17.0]
+  - [4000.0, 17.0]
+  - [4500.0, 17.0]
+  - [5000.0, 17.0]
+  - [5500.0, 17.0]
+  - [6000.0, 17.0]
+  - [6500.0, 17.0]
+  - [7000.0, 17.0]
+  - [7500.0, 17.0]
+  - [8000.0, 17.0]
+  - [8500.0, 17.0]
+  - [9000.0, 17.0]
+  - [9500.0, 17.0]
+  - [10000.0, 17.0]
+  - [10500.0, 17.0]
+  - [11000.0, 17.0]
+  - [11500.0, 17.0]
+  - [12000.0, 17.0]
+  - [12500.0, 17.0]
+  - [13000.0, 17.0]
+  - [13500.0, 17.0]
+  - [14000.0, 17.0]
+  - [14500.0, 17.0]
+  - [15000.0, 17.0]
+  - [15500.0, 17.0]
+  - [16000.0, 17.0]
+  - [16500.0, 17.0]
+  - [17000.0, 17.0]
+  - [17500.0, 17.0]
+  - [18000.0, 16.873087]
+  - [18500.0, 15.759815]
+  - [19000.0, 14.646544]
+  - [19500.0, 13.533272]
+  - [20000.0, 12.42]
+  rpm_limit: 20000.0
+  drive_ratio: 13.46
+  drive_efficiency: 0.95
+  power_limit: 80000.0
+  rotor_inertia: 0.00012
+  motor_drag: true
+  motor_kv: 0.296
+  motor_kt: 2.03252
+  winding_resistance: 0.126
+  winding_temperature: 100.0
+  winding_alpha: 0.00393
+  pole_pairs: 4
+  phase_inductance: 0.000393
+  phases: 3
+  modulation_limit: 1.0
+  inverter_loss: 0.02
+  motor_rotation_loss:
+  - [0.0, 0.0]
+  - [2500.0, 46.0]
+  - [5000.0, 94.0]
+  - [7500.0, 190.0]
+  - [10000.0, 268.0]
+  - [12500.0, 370.0]
+  - [15000.0, 382.0]
+  - [17500.0, 397.0]
+  - [20000.0, 408.0]
+  max_phase_current: 61.0
+  max_motor_power: 35349.0
+  max_dc_current: 55.0
+  envelope_soc: 0.98
+  pack:
+    cell_resistance: 0.01
+    cells_parallel: 2
+    cells_series: 144
+    cell_capacity_ah: 4.2
+    cell_voltage_soc:
+    - [1.0, 4.19081201]
+    - [0.90575553, 4.06163283]
+    - [0.81151106, 4.01378868]
+    - [0.71726659, 3.89417832]
+    - [0.62302212, 3.82719653]
+    - [0.528777649, 3.73150824]
+    - [0.434533179, 3.64538878]
+    - [0.340288709, 3.56405374]
+    - [0.246044239, 3.48750311]
+    - [0.151799769, 3.39181482]
+    - [0.057555299, 3.07604348]
+    - [0.0, 2.46842287]
+driver_aids:
+  traction_control: true
+  abs: true
+  slip_limit: 0.12
+  friction_ellipse: true
+parts:
+  front_left:
+    wheel_hub:
+      mass: 5.329
+      centre: [1.526025, 0.581797, 0.202213]
+      unsprung_share: 1.0
+    brake_rotor:
+      mass: 0.722
+      centre: [1.526215, 0.598389, 0.202906]
+      unsprung_share: 1.0
+    calliper:
+      mass: 0.563
+      centre: [1.603158, 0.586266, 0.210267]
+      unsprung_share: 1.0
+    motor:
+      mass: 0.001
+      centre: [1.525424, 0.529453, 0.200028]
+      unsprung_share: 1.0
+    upper_wishbone:
+      mass: 0.32
+      centre: [1.517696, 0.334542, 0.293244]
+      unsprung_share: 0.5
+    lower_wishbone:
+      mass: 0.395
+      centre: [1.523141, 0.208566, 0.126415]
+      unsprung_share: 0.5
+    toe_link:
+      mass: 0.197
+      centre: [1.433833, 0.319891, 0.178727]
+      unsprung_share: 0.5
+    rod:
+      mass: 0.203
+      centre: [1.514339, 0.319075, 0.180971]
+      unsprung_share: 0.5
+    upright:
+      mass: 1.696
+      centre: [1.525795, 0.561812, 0.201379]
+      unsprung_share: 1.0
+    rocker:
+      mass: 0.274
+      centre: [1.538555, 0.14, 0.120857]
+      unsprung_share: 0.0
+  front_right:
+    wheel_hub:
+      mass: 5.329
+      centre: [1.526025, -0.581797, 0.202213]
+      unsprung_share: 1.0
+    brake_rotor:
+      mass: 0.722
+      centre: [1.526215, -0.598389, 0.202906]
+      unsprung_share: 1.0
+    calliper:
+      mass: 0.563
+      centre: [1.603158, -0.586266, 0.210267]
+      unsprung_share: 1.0
+    motor:
+      mass: 0.001
+      centre: [1.525424, -0.529453, 0.200028]
+      unsprung_share: 1.0
+    upper_wishbone:
+      mass: 0.32
+      centre: [1.517696, -0.334542, 0.293244]
+      unsprung_share: 0.5
+    lower_wishbone:
+      mass: 0.395
+      centre: [1.523141, -0.208566, 0.126415]
+      unsprung_share: 0.5
+    toe_link:
+      mass: 0.197
+      centre: [1.433833, -0.319891, 0.178727]
+      unsprung_share: 0.5
+    rod:
+      mass: 0.203
+      centre: [1.514339, -0.31908, 0.180975]
+      unsprung_share: 0.5
+    upright:
+      mass: 1.696
+      centre: [1.525795, -0.561812, 0.201379]
+      unsprung_share: 1.0
+    rocker:
+      mass: 0.284
+      centre: [1.538555, -0.14, 0.120857]
+      unsprung_share: 0.0
+  rear_left:
+    wheel_hub:
+      mass: 6.708
+      centre: [0.0, 0.543292, 0.201902]
+      unsprung_share: 1.0
+    brake_rotor:
+      mass: 0.825
+      centre: [0.0, 0.57339, 0.202235]
+      unsprung_share: 1.0
+    calliper:
+      mass: 0.5
+      centre: [-0.087455, 0.557465, 0.201959]
+      unsprung_share: 1.0
+    motor:
+      mass: 4.201
+      centre: [0.0, 0.406922, 0.200494]
+      unsprung_share: 1.0
+    upper_wishbone:
+      mass: 0.324
+      centre: [2.8e-05, 0.299911, 0.289572]
+      unsprung_share: 0.5
+    lower_wishbone:
+      mass: 0.344
+      centre: [1.8e-05, 0.307786, 0.129264]
+      unsprung_share: 0.5
+    toe_link:
+      mass: 0.164
+      centre: [-0.099643, 0.347638, 0.229661]
+      unsprung_share: 0.5
+    rod:
+      mass: 0.188
+      centre: [-0.002722, 0.307793, 0.412175]
+      unsprung_share: 0.5
+    upright:
+      mass: 1.7
+      centre: [0.0, 0.512294, 0.201559]
+      unsprung_share: 1.0
+    rocker:
+      mass: 0.305
+      centre: [0.024713, 0.14, 0.46974]
+      unsprung_share: 0.0
+  rear_right:
+    wheel_hub:
+      mass: 6.708
+      centre: [0.0, -0.543292, 0.201902]
+      unsprung_share: 1.0
+    brake_rotor:
+      mass: 0.825
+      centre: [0.0, -0.57339, 0.202235]
+      unsprung_share: 1.0
+    calliper:
+      mass: 0.5
+      centre: [-0.087455, -0.557465, 0.201959]
+      unsprung_share: 1.0
+    motor:
+      mass: 4.201
+      centre: [0.0, -0.406922, 0.200494]
+      unsprung_share: 1.0
+    upper_wishbone:
+      mass: 0.324
+      centre: [2.8e-05, -0.299911, 0.289572]
+      unsprung_share: 0.5
+    lower_wishbone:
+      mass: 0.344
+      centre: [1.8e-05, -0.307786, 0.129264]
+      unsprung_share: 0.5
+    toe_link:
+      mass: 0.164
+      centre: [-0.099643, -0.347638, 0.229661]
+      unsprung_share: 0.5
+    rod:
+      mass: 0.188
+      centre: [-0.002722, -0.307793, 0.412175]
+      unsprung_share: 0.5
+    upright:
+      mass: 1.7
+      centre: [0.0, -0.512294, 0.201559]
+      unsprung_share: 1.0
+    rocker:
+      mass: 0.293
+      centre: [0.024713, -0.14, 0.46974]
+      unsprung_share: 0.0
+hardpoints:
+  front_left:
+    contact_patch: [1.526097, 0.588101, 0.0]
+    wheel_centre: [1.526, 0.579663, 0.202124]
+    toe_inner: [1.426495, 0.14478, 0.167424]
+    lower_front: [1.729829, 0.052305, 0.135835]
+    lower_outer: [1.534669, 0.521088, 0.107575]
+    lower_rear: [1.304924, 0.052305, 0.135835]
+    toe_outer: [1.441171, 0.495001, 0.190031]
+    rod_rocker: [1.511255, 0.164146, 0.088967]
+    rod_wheel: [1.517422, 0.474004, 0.272975]
+    upper_front: [1.648628, 0.245, 0.301887]
+    upper_outer: [1.515901, 0.513626, 0.29147]
+    upper_rear: [1.388558, 0.245, 0.286377]
+    bearing_outer: [1.526025, 0.581797, 0.202213]
+    bearing_inner: [1.525566, 0.541827, 0.200544]
+    brake_rotor: [1.526215, 0.598389, 0.202906]
+    brake_pad: [1.609284, 0.597083, 0.211331]
+    motor_centre: [1.525424, 0.529453, 0.200028]
+    calliper_mount: [1.597031, 0.57545, 0.209202]
+    motor_mount: [1.525424, 0.529453, 0.200028]
+    heave_mount: [1.572255, 0.145621, 0.16752]
+    roll_mount: [1.511255, 0.123229, 0.084543]
+    rocker_front: [1.615605, 0.14, 0.120857]
+    rocker_rear: [1.461505, 0.14, 0.120857]
+  front_right:
+    contact_patch: [1.526097, -0.588101, 0.0]
+    wheel_centre: [1.526, -0.579663, 0.202124]
+    toe_inner: [1.426495, -0.14478, 0.167424]
+    lower_front: [1.729829, -0.052305, 0.135835]
+    lower_outer: [1.534669, -0.521088, 0.107575]
+    lower_rear: [1.304924, -0.052305, 0.135835]
+    toe_outer: [1.441171, -0.495001, 0.190031]
+    rod_rocker: [1.511255, -0.164157, 0.088975]
+    rod_wheel: [1.517422, -0.474004, 0.272975]
+    upper_front: [1.648628, -0.245, 0.301887]
+    upper_outer: [1.515901, -0.513626, 0.29147]
+    upper_rear: [1.388558, -0.245, 0.286377]
+    bearing_outer: [1.526025, -0.581797, 0.202213]
+    bearing_inner: [1.525566, -0.541827, 0.200544]
+    brake_rotor: [1.526215, -0.598389, 0.202906]
+    brake_pad: [1.609284, -0.597083, 0.211331]
+    motor_centre: [1.525424, -0.529453, 0.200028]
+    calliper_mount: [1.597031, -0.57545, 0.209202]
+    motor_mount: [1.525424, -0.529453, 0.200028]
+    heave_mount: [1.572255, -0.145605, 0.167522]
+    roll_mount: [1.511255, -0.132319, 0.160113]
+    rocker_front: [1.615605, -0.14, 0.120857]
+    rocker_rear: [1.461505, -0.14, 0.120857]
+  rear_left:
+    contact_patch: [0.0, 0.580385, 0.0]
+    wheel_centre: [0.0, 0.578147, 0.202288]
+    toe_inner: [-0.1, 0.207, 0.231475]
+    lower_front: [0.139613, 0.21, 0.141843]
+    lower_outer: [0.0, 0.503357, 0.105454]
+    lower_rear: [-0.13956, 0.21, 0.140495]
+    toe_outer: [-0.099286, 0.488277, 0.227846]
+    rod_rocker: [-0.005788, 0.176066, 0.509929]
+    rod_wheel: [0.000344, 0.439519, 0.314422]
+    upper_front: [0.144261, 0.21, 0.28048]
+    upper_outer: [0.0, 0.479734, 0.297204]
+    upper_rear: [-0.144177, 0.21, 0.29103]
+    bearing_outer: [0.0, 0.543292, 0.201902]
+    bearing_inner: [0.0, 0.481296, 0.201216]
+    brake_rotor: [0.0, 0.57339, 0.202235]
+    brake_pad: [-0.091128, 0.57339, 0.202235]
+    motor_centre: [0.0, 0.406922, 0.200494]
+    calliper_mount: [-0.083782, 0.54154, 0.201683]
+    motor_mount: [0.0, 0.464797, 0.201033]
+    heave_mount: [0.055213, 0.145895, 0.516369]
+    roll_mount: [-0.005787, 0.123016, 0.433525]
+    rocker_front: [0.098563, 0.14, 0.46974]
+    rocker_rear: [-0.049137, 0.14, 0.46974]
+  rear_right:
+    contact_patch: [0.0, -0.580385, 0.0]
+    wheel_centre: [0.0, -0.578147, 0.202288]
+    toe_inner: [-0.1, -0.207, 0.231475]
+    lower_front: [0.139613, -0.21, 0.141843]
+    lower_outer: [0.0, -0.503357, 0.105454]
+    lower_rear: [-0.13956, -0.21, 0.140495]
+    toe_outer: [-0.099286, -0.488277, 0.227846]
+    rod_rocker: [-0.005788, -0.176066, 0.509929]
+    rod_wheel: [0.000344, -0.439519, 0.314422]
+    upper_front: [0.144261, -0.21, 0.28048]
+    upper_outer: [0.0, -0.479734, 0.297204]
+    upper_rear: [-0.144177, -0.21, 0.29103]
+    bearing_outer: [0.0, -0.543292, 0.201902]
+    bearing_inner: [0.0, -0.481296, 0.201216]
+    brake_rotor: [0.0, -0.57339, 0.202235]
+    brake_pad: [-0.091128, -0.57339, 0.202235]
+    motor_centre: [0.0, -0.406922, 0.200494]
+    calliper_mount: [-0.083782, -0.54154, 0.201683]
+    motor_mount: [0.0, -0.464797, 0.201033]
+    heave_mount: [0.055213, -0.145895, 0.516369]
+    roll_mount: [-0.005787, -0.132319, 0.508996]
+    rocker_front: [0.098563, -0.14, 0.46974]
+    rocker_rear: [-0.049137, -0.14, 0.46974]

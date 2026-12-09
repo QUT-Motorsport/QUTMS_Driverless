@@ -43,6 +43,14 @@ install(TARGETS ${PROJECT_NAME} EXPORT export_${PROJECT_NAME}
 )
 install(TARGETS check DESTINATION lib/${PROJECT_NAME})
 
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_vehicle_dynamics test/test_vehicle_dynamics.cpp TIMEOUT 120)
+  target_link_libraries(test_vehicle_dynamics ${PROJECT_NAME})
+  target_compile_definitions(test_vehicle_dynamics PRIVATE
+    VEHICLES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../vehicle_config/vehicles")
+endif()
+
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
 ament_export_dependencies(ament_index_cpp Eigen3 yaml_cpp_vendor yaml-cpp)
 ament_package()

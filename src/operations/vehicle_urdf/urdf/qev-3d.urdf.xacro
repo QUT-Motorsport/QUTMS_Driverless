@@ -4,16 +4,27 @@
   <!--  Get the parameters  -->
   <xacro:arg name="base_frame" default="base_link"/>
   <xacro:arg name="display_car" default="true"/>
+  <xacro:arg name="display_wheels" default="true"/>
   <xacro:property name="chassis_link" default="chassis"/>
 
   <xacro:property name="degrees_90" value="1.5708"/>
   <xacro:property name="M_PI" value="3.1415926535897931" />
 
-  <xacro:property name="steering_limit" default="0.28"/>
-  <xacro:property name="wheel_diameter" value="0.4064"/>
-  <xacro:property name="wheel_width" value="0.2"/>
-  <xacro:property name="chassis_width" value="1.6"/>
-  <xacro:property name="wheelbase" value="1.580"/>
+  <xacro:arg name="wheelbase" default="1.526"/>
+  <xacro:arg name="track_front" default="1.176"/>
+  <xacro:arg name="track_rear" default="1.161"/>
+  <xacro:arg name="wheel_radius" default="0.204"/>
+  <xacro:arg name="wheel_width" default="0.19"/>
+  <xacro:arg name="steering_limit" default="0.28"/>
+  <xacro:arg name="lidar_xyz" default="-0.3 0.0 0.85"/>
+  <xacro:arg name="lidar_rpy" default="0 0 0"/>
+
+  <xacro:property name="wheelbase" value="$(arg wheelbase)"/>
+  <xacro:property name="track_front" value="$(arg track_front)"/>
+  <xacro:property name="track_rear" value="$(arg track_rear)"/>
+  <xacro:property name="wheel_diameter" value="${2 * $(arg wheel_radius)}"/>
+  <xacro:property name="wheel_width" value="$(arg wheel_width)"/>
+  <xacro:property name="steering_limit" value="$(arg steering_limit)"/>
 
   <!-- material -->
   <material name="black">
@@ -29,12 +40,14 @@
   <!-- Chassis of the car -->
   <xacro:chassis base_frame="$(arg base_frame)" display_car="$(arg display_car)"/>
   <!-- Wheels -->
-  <xacro:wheels/>
+  <xacro:if value="$(arg display_wheels)">
+    <xacro:wheels/>
+  </xacro:if>
 
   <!-- Sensors include -->
   <xacro:include filename="$(find vehicle_urdf)/urdf/sensors.urdf.xacro"/>
   <xacro:velodyne parent="${chassis_link}" name="velodyne">
-    <origin xyz="-0.3 0.0 0.85" rpy="0 0 0"/>
+    <origin xyz="$(arg lidar_xyz)" rpy="$(arg lidar_rpy)"/>
   </xacro:velodyne>
 
 </robot>

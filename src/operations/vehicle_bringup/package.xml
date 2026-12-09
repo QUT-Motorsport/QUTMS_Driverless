@@ -41,6 +41,7 @@
     <depend>python3-can</depend>
 
     <exec_depend>vehicle_urdf</exec_depend>
+    <exec_depend>vehicle_config</exec_depend>
     <exec_depend>controllers</exec_depend>
     <exec_depend>steering_actuator</exec_depend>
     <exec_depend>canbus</exec_depend>
