@@ -14,6 +14,7 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 find_package(Threads REQUIRED)
+find_package(ament_index_cpp REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_components REQUIRED)
 find_package(std_msgs REQUIRED)
@@ -25,6 +26,7 @@ find_package(driverless_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(vehicle_dynamics REQUIRED)
+find_package(vehicle_dynamics_sim REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   msg/MppiStats.msg
@@ -37,6 +39,11 @@ target_include_directories(mppi_core PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include/${PROJECT_NAME}>)
 target_link_libraries(mppi_core PUBLIC vehicle_dynamics::vehicle_dynamics Threads::Threads)
+
+add_executable(trace_check src/trace_check.cpp)
+target_link_libraries(trace_check mppi_core vehicle_dynamics_sim::track)
+add_executable(bench src/bench.cpp)
+target_link_libraries(bench mppi_core vehicle_dynamics_sim::track ament_index_cpp::ament_index_cpp)
 
 add_library(mppi_component SHARED src/mppi_node.cpp)
 target_link_libraries(mppi_component
@@ -57,6 +64,7 @@ rclcpp_components_register_node(mppi_component PLUGIN "mppi_controller::MppiNode
 
 install(TARGETS mppi_core EXPORT export_mppi_core LIBRARY DESTINATION lib ARCHIVE DESTINATION lib RUNTIME DESTINATION bin)
 install(TARGETS mppi_component LIBRARY DESTINATION lib ARCHIVE DESTINATION lib RUNTIME DESTINATION bin)
+install(TARGETS bench trace_check DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
 install(DIRECTORY config launch DESTINATION share/${PROJECT_NAME})
 
