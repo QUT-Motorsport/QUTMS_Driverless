@@ -20,12 +20,14 @@ find_package(geometry_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(visualization_msgs REQUIRED)
 find_package(ackermann_msgs REQUIRED)
+find_package(driverless_msgs REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(vehicle_dynamics REQUIRED)
 find_package(OpenMP REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   msg/VehicleState.msg
+  msg/Perturb.msg
   DEPENDENCIES std_msgs
 )
 rosidl_get_typesupport_target(cpp_typesupport_target ${PROJECT_NAME} rosidl_typesupport_cpp)
@@ -42,6 +44,8 @@ set_target_properties(fairy_lidar PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 add_executable(sim_node src/sim_node.cpp)
 target_link_libraries(sim_node
+  track
+  fairy_lidar
   ${cpp_typesupport_target}
   vehicle_dynamics::vehicle_dynamics
   rclcpp::rclcpp
@@ -51,9 +55,11 @@ target_link_libraries(sim_node
   ${nav_msgs_TARGETS}
   ${visualization_msgs_TARGETS}
   ${ackermann_msgs_TARGETS}
+  ${driverless_msgs_TARGETS}
 )
 
 install(TARGETS sim_node DESTINATION lib/${PROJECT_NAME})
+install(PROGRAMS scripts/perception_check.py DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
 install(TARGETS track EXPORT export_track)
 ament_export_targets(export_track)

@@ -11,7 +11,9 @@ ros2 launch vehicle_dynamics_sim sim.launch.py track:=none     # empty plane, dr
 
 Then in Foxglove: open a connection to `ws://localhost:8765` and import `tools/telemetry_dashboards/vehicle_dynamics_sim.json` from the repo root (Layouts, Import from file). It has the 3D view following the car, plots of speed, lateral response, tyre loads, slip angles and steering forces, and a teleop pad.
 
-`track` is a csv path or the name of a world in `qutms_sim/worlds` (found installed or in `src/QUTMS_AV_Sim`).
+`track` is a csv path, the name of a track in `tracks/`, or a world in `qutms_sim/worlds` (found installed or in `src/QUTMS_AV_Sim`).
+
+`tracks/` holds layouts we have driven, taken from the SLAM maps of trackdrive bags with a full closed lap, one per test day (`trackdrive_<date>_a`). The bags have no cone colours (the car is lidar only), so cones left of the driven line are blue and right of it yellow; there are no orange start cones. The start is the car's first pose, at the origin facing +x.
 
 ## Driving
 
@@ -33,3 +35,4 @@ With no track and no commands it brakes to a stop. Call `vehicle_dynamics/reset`
 | `vehicle_dynamics/odometry` | `nav_msgs/Odometry`, ground truth of `base_footprint` |
 | `vehicle_dynamics/markers` | wheels with their steer, camber and travel (redder under more load), tyre force arrows, trail |
 | `vehicle_dynamics/track` | cones and centreline |
+| `vehicle_dynamics/centreline` | `nav_msgs/Path` of the centreline, as the planner would send it (closed loops end on their first point) |
