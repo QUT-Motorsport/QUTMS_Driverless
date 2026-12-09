@@ -16,3 +16,9 @@ sensors:
     # from mid wheelbase at wheel centre height
     xyz: [-0.3, 0.0, 0.85]
     rpy: [0.0, 0.0, 0.0]
+
+mass:
+  chassis:
+    # 205 kg total
+    mass: 154.58
+    inertia: [10.6, 41.2, 47.0]
