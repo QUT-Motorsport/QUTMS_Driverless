@@ -4,6 +4,7 @@ from launch.actions import IncludeLaunchDescription, SetEnvironmentVariable
 from launch.launch_description_sources import FrontendLaunchDescriptionSource, PythonLaunchDescriptionSource
 from launch_ros.actions import ComposableNodeContainer, Node
 from launch_ros.descriptions import ComposableNode
+from vehicle_config.launch_utils import VehicleParams, vehicle_arg
 
 
 def generate_launch_description():
@@ -20,6 +21,7 @@ def generate_launch_description():
                 name="steering_actuator_node",
                 parameters=[
                     get_package_share_path("steering_actuator") / "config" / "steering.yaml",
+                    VehicleParams("steering_actuator_node"),
                 ],
                 extra_arguments=[{"use_intra_process_comms": True}],
             ),
@@ -80,6 +82,7 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
+            vehicle_arg(),
             stdout_linebuf_envvar,
             # scs_container,
             display_launch,

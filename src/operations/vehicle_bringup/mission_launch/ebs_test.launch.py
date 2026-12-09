@@ -8,6 +8,7 @@ from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from vehicle_config.launch_utils import VehicleParams, vehicle_arg
 
 
 def generate_launch_description():
@@ -44,6 +45,7 @@ def generate_launch_description():
         executable="vel_to_ackermann_node",
         parameters=[
             get_package_share_path("controllers") / "config" / "control.yaml",
+            VehicleParams("vel_to_ackermann_node"),
             {"Kp": 2.0, "distance_ctrl": False},  # specific for EBS test
         ],
         output="both",
@@ -53,6 +55,7 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
+            vehicle_arg(),
             stdout_linebuf_envvar,
             nav_stack_launch,
             grid_to_cone_node,

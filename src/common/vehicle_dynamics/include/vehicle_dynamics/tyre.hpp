@@ -3,6 +3,7 @@
 
 #include <map>
 #include <string>
+#include <vector>
 
 namespace vehicle_dynamics {
 
@@ -75,6 +76,13 @@ class Tyre {
 
     double fx0(const Load& L, double kappa) const;
     double fy0(double alpha, double gamma, double Fz) const { return fy(prepare(gamma, Fz), alpha); }
+    void zero_slips(const Load& L, double& a0, double& k0) const;
+    void zero_slips(double gamma, double Fz, double& a0, double& k0) const;
+    void build_zero_slip_tables();
+    static constexpr int kZeroFz = 48, kZeroGamma = 25;
+    static constexpr double kZeroGammaMax = 0.2;  // rad
+    std::vector<double> a0_table_, k0_table_;
+    double zero_fz_max_ = 0;
     double find_alpha_ref() const;
     double find_kappa_ref() const;
 };
