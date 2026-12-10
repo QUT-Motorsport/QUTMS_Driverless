@@ -1,0 +1,330 @@
+{
+  "configById": {
+    "3D!fairy2": {
+      "cameraState": {
+        "distance": 14,
+        "perspective": true,
+        "phi": 62,
+        "thetaOffset": 90,
+        "targetOffset": [
+          3,
+          0,
+          0
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "fovy": 50,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "followTf": "base_footprint",
+      "scene": {
+        "enableStats": false
+      },
+      "transforms": {
+        "editable": false,
+        "showLabel": false,
+        "axisScale": 0,
+        "lineWidth": 0,
+        "lineColor": "#00000000",
+        "frame:track": {
+          "visible": false
+        },
+        "frame:base_footprint": {
+          "visible": false
+        },
+        "frame:body": {
+          "visible": false
+        },
+        "frame:chassis": {
+          "visible": false
+        },
+        "frame:velodyne": {
+          "visible": false
+        },
+        "frame:rslidar": {
+          "visible": false
+        }
+      },
+      "topics": {
+        "/rslidar_points": {
+          "visible": true,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo",
+          "pointSize": 2.5,
+          "pointShape": "circle",
+          "explicitAlpha": 1,
+          "decayTime": 0,
+          "minValue": 0,
+          "maxValue": 100
+        },
+        "/lidar/objects": {
+          "visible": false
+        },
+        "/debug_markers/lidar_markers": {
+          "visible": true
+        },
+        "/debug_markers/slam_markers": {
+          "visible": false
+        },
+        "/slam/occupancy_grid": {
+          "visible": false,
+          "minColor": "#00000000",
+          "maxColor": "#00000055",
+          "unknownColor": "#00000000",
+          "invalidColor": "#00000000",
+          "frameLocked": true
+        },
+        "/mppi/corridor": {
+          "visible": true,
+          "namespaces": {
+            "centre": {
+              "visible": false
+            },
+            "dropped_inside": {
+              "visible": false
+            },
+            "ignored_outside": {
+              "visible": false
+            }
+          }
+        },
+        "/mppi/rollouts": {
+          "visible": true
+        },
+        "/mppi/plan": {
+          "visible": false
+        },
+        "/vehicle_dynamics/track": {
+          "visible": false
+        },
+        "/vehicle_dynamics/markers": {
+          "visible": true
+        },
+        "/vehicle_dynamics_sim/perception_check/markers": {
+          "visible": false
+        },
+        "/slam/cone_map_markers": {
+          "visible": true
+        }
+      },
+      "layers": {
+        "grid": {
+          "visible": true,
+          "layerId": "foxglove.Grid",
+          "frameId": "cone_map",
+          "size": 200,
+          "divisions": 200,
+          "lineWidth": 0.5,
+          "color": "#ffffff18",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "order": 1
+        },
+        "car": {
+          "visible": true,
+          "layerId": "foxglove.Urdf",
+          "sourceType": "topic",
+          "topic": "/shown/robot_description",
+          "displayMode": "auto",
+          "order": 2
+        }
+      },
+      "foxglovePanelTitle": "What the car sees and builds: Fairy points, detections, its cone map (orange) and the MPPI corridor. No real cones drawn"
+    },
+    "3D!fairytop2": {
+      "cameraState": {
+        "distance": 70,
+        "perspective": true,
+        "phi": 1,
+        "thetaOffset": 90,
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "followTf": "base_footprint",
+      "scene": {
+        "enableStats": false
+      },
+      "transforms": {
+        "editable": false,
+        "showLabel": false,
+        "axisScale": 0,
+        "lineWidth": 0,
+        "lineColor": "#00000000",
+        "frame:track": {
+          "visible": false
+        },
+        "frame:base_footprint": {
+          "visible": false
+        },
+        "frame:body": {
+          "visible": false
+        },
+        "frame:chassis": {
+          "visible": false
+        },
+        "frame:velodyne": {
+          "visible": false
+        },
+        "frame:rslidar": {
+          "visible": false
+        }
+      },
+      "topics": {
+        "/rslidar_points": {
+          "visible": true,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo",
+          "pointSize": 1.5,
+          "pointShape": "circle",
+          "explicitAlpha": 1,
+          "decayTime": 0,
+          "minValue": 0,
+          "maxValue": 100
+        },
+        "/lidar/objects": {
+          "visible": false
+        },
+        "/debug_markers/lidar_markers": {
+          "visible": true
+        },
+        "/debug_markers/slam_markers": {
+          "visible": false
+        },
+        "/slam/occupancy_grid": {
+          "visible": false,
+          "minColor": "#00000000",
+          "maxColor": "#00000055",
+          "unknownColor": "#00000000",
+          "invalidColor": "#00000000",
+          "frameLocked": true
+        },
+        "/mppi/corridor": {
+          "visible": true,
+          "namespaces": {
+            "centre": {
+              "visible": false
+            },
+            "dropped_inside": {
+              "visible": false
+            },
+            "ignored_outside": {
+              "visible": false
+            }
+          }
+        },
+        "/mppi/rollouts": {
+          "visible": true
+        },
+        "/mppi/plan": {
+          "visible": false
+        },
+        "/vehicle_dynamics/track": {
+          "visible": true
+        },
+        "/vehicle_dynamics/markers": {
+          "visible": true
+        },
+        "/vehicle_dynamics_sim/perception_check/markers": {
+          "visible": false
+        },
+        "/slam/cone_map_markers": {
+          "visible": true
+        }
+      },
+      "layers": {
+        "grid": {
+          "visible": true,
+          "layerId": "foxglove.Grid",
+          "frameId": "cone_map",
+          "size": 200,
+          "divisions": 200,
+          "lineWidth": 0.5,
+          "color": "#ffffff18",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "order": 1
+        },
+        "car": {
+          "visible": true,
+          "layerId": "foxglove.Urdf",
+          "sourceType": "topic",
+          "topic": "/shown/robot_description",
+          "displayMode": "auto",
+          "order": 2
+        }
+      },
+      "foxglovePanelTitle": "Top view: the car's cone map (orange) and corridor over the real cones"
+    },
+    "RawMessages!fairysum2": {
+      "topicPath": "/vehicle_dynamics_sim/perception_check/summary.data",
+      "diffEnabled": false,
+      "diffMethod": "custom",
+      "diffTopicPath": "",
+      "showFullMessageForDiff": false,
+      "fontSize": 13
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {},
+  "playbackConfig": {
+    "speed": 1
+  },
+  "layout": {
+    "first": "3D!fairy2",
+    "second": {
+      "first": "3D!fairytop2",
+      "second": "RawMessages!fairysum2",
+      "direction": "column",
+      "splitPercentage": 75
+    },
+    "direction": "row",
+    "splitPercentage": 62
+  }
+}
