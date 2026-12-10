@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sim orchestrator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #111418; --panel: #191d23; --line: #2a3039; --text: #e3e6ea; --dim: #8b939e;
+    --accent: #4c9aff; --good: #3fb37f; --warn: #e5a50a; --bad: #e5534b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line);
+           position: sticky; top: 0; background: var(--bg); z-index: 1; flex-wrap: wrap; }
+  h1 { font-size: 16px; margin: 0 8px 0 0; font-weight: 600; }
+  h2 { font-size: 12px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); font-weight: 600;
+       display: flex; justify-content: space-between; }
+  h2 small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; padding: 14px 20px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+  .pill { padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; background: var(--line); }
+  .pill.running { background: #17402c; color: #7be0ad; }
+  .pill.stopping { background: #4a3a0a; color: #f3cf6b; }
+  .pill.exited { background: #4b1d1b; color: #f2a19c; }
+  button { background: #252b34; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px;
+           font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.danger { color: #f2a19c; }
+  button.pending { box-shadow: 0 0 0 2px var(--warn); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 0; }
+  .row label { flex: 1; }
+  .row .hint { color: var(--dim); font-size: 12px; display: block; }
+  select, input[type=text], input[type=number] { background: #0f1216; color: var(--text); border: 1px solid var(--line);
+           border-radius: 6px; padding: 5px 7px; font: inherit; }
+  input[type=number] { width: 72px; }
+  input[type=text] { width: 100%; }
+  input[type=range] { width: 140px; accent-color: var(--accent); }
+  input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
+  .val { width: 58px; text-align: right; font-variant-numeric: tabular-nums; color: var(--dim); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; background: #0f1216; }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat { background: #0f1216; border-radius: 6px; padding: 8px; }
+  .stat b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--dim); font-size: 12px; }
+  .good { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  #banner { display: none; background: #3a2f0b; color: #f3cf6b; padding: 8px 20px; font-size: 13px; }
+  .events { margin: 10px 0 0; padding: 0; list-style: none; max-height: 180px; overflow: auto; font-size: 12px; }
+  .events li { padding: 3px 0; border-bottom: 1px solid var(--line); }
+  .events time { color: var(--dim); margin-right: 8px; }
+  pre { background: #0b0d10; border-radius: 6px; padding: 8px; font-size: 11px; max-height: 260px; overflow: auto; margin: 8px 0 0;
+        white-space: pre-wrap; word-break: break-all; }
+  details summary { cursor: pointer; color: var(--dim); font-size: 12px; margin-top: 10px; }
+  .spacer { flex: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sim orchestrator</h1>
+  <span id="state" class="pill">stopped</span>
+  <span id="uptime" class="hint"></span>
+  <span class="spacer"></span>
+  <button id="start" class="primary">Start</button>
+  <button id="stop" class="danger">Stop</button>
+  <button id="reset">Car to start</button>
+  <a href="foxglove://open?ds=foxglove-websocket&ds.url=ws%3A%2F%2Flocalhost%3A8765"><button>Open Foxglove</button></a>
+</header>
+<div id="banner">Settings marked "on restart" have changed since this run started. Restart to apply them.</div>
+<main>
+  <section>
+    <h2>Run <small>on restart</small></h2>
+    <div class="row"><label>Track</label><select data-k="track" id="track"></select></div>
+    <div class="row"><label>Vehicle</label><select data-k="vehicle" id="vehicle"></select></div>
+    <div class="row"><label>Controller<span class="hint">pure pursuit is the sim's own, on the centreline</span></label>
+      <span class="seg" data-seg="controller"><button data-v="mppi">MPPI</button><button data-v="pursuit">Pure pursuit</button></span></div>
+    <div class="row"><label>Corridor from cones<span class="hint">off: fixed width about the centreline</span></label>
+      <input type="checkbox" data-k="corridor"></div>
+    <div class="row"><label>Corridor centre</label>
+      <span class="seg" data-seg="corridor_centre"><button data-v="trace">Traced</button><button data-v="path">Sim centreline</button></span></div>
+    <div class="row"><label>Cap controller to LattePanda Sigma
+      <span class="hint">i5-1340P: 4 P + 8 E cores, about 93% clock, 16 GB, 15 rollout threads</span></label>
+      <input type="checkbox" id="sigma"></div>
+    <div class="row"><label>Foxglove bridge</label><input type="checkbox" data-k="foxglove"></div>
+    <div class="row"><label>Lidar perception<span class="hint">simulated Fairy into its real driver, then perception and SLAM: the car drives off what it sees, not the cone map</span></label><input type="checkbox" data-k="lidar"></div>
+    <div class="row"><label>Tyre files</label></div>
+    <input type="text" data-k="tyre_dir">
+  </section>
+
+  <section>
+    <h2>Fake cones <small>on restart</small></h2>
+    <div class="row"><label><input type="checkbox" data-map="false_cones"> Inside the track
+      <span class="hint">lone misregistrations near the centreline</span></label><input type="number" min="0" max="100" data-mapn="false_cones"></div>
+    <div class="row"><label><input type="checkbox" data-map="swapped_colours"> Swapped colours
+      <span class="hint">real cones given the other colour</span></label><input type="number" min="0" max="100" data-mapn="swapped_colours"></div>
+    <div class="row"><label><input type="checkbox" data-map="outside_clusters"> Outside, clusters of 4
+      <span class="hint">1 to 1.5 m past the edge</span></label><input type="number" min="0" max="100" data-mapn="outside_clusters"></div>
+    <div class="row"><label><input type="checkbox" data-map="outside_isolated"> Outside, lone cones
+      <span class="hint">some hugging the edge, in the gaps, or out in the infield</span></label><input type="number" min="0" max="200" data-mapn="outside_isolated"></div>
+    <div class="row"><label><input type="checkbox" data-map="outside_patterns"> Outside, shapes
+      <span class="hint">blobs, arcs, second edge lines, spokes, diagonals, zigzags</span></label><input type="number" min="0" max="100" data-mapn="outside_patterns"></div>
+    <div class="row"><label>Seed<span class="hint">same seed, same fakes</span></label>
+      <input type="number" min="1" data-k="map_seed"><button id="reseed">New seed</button></div>
+  </section>
+
+  <section>
+    <h2>Disturb the car <small>now</small></h2>
+    <div class="row"><label>Strength</label><input type="range" id="strength" min="0.25" max="3" step="0.25" value="1"><span class="val" id="strength_v">×1</span></div>
+    <div class="grid2">
+      <button data-p='{"lateral": 0.5}'>Shove left 0.5 m</button>
+      <button data-p='{"lateral": -0.5}'>Shove right 0.5 m</button>
+      <button data-p='{"heading": 0.26}'>Yaw left 15°</button>
+      <button data-p='{"heading": -0.26}'>Yaw right 15°</button>
+      <button data-p='{"yaw_rate": 1.5}'>Spin kick left</button>
+      <button data-p='{"yaw_rate": -1.5}'>Spin kick right</button>
+      <button data-p='{"side_speed": 2}'>Slide left 2 m/s</button>
+      <button data-p='{"side_speed": -2}'>Slide right 2 m/s</button>
+      <button data-p='{"speed": -5}'>Lose 5 m/s</button>
+      <button data-p='{"speed": 3}'>Gain 3 m/s</button>
+      <button data-p='{"lateral": 1.0, "heading": 0.35}'>Toward the left edge</button>
+      <button data-p='{"lateral": -1.0, "heading": -0.35}'>Toward the right edge</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Live settings <small>now</small></h2>
+    <div class="row"><label>Driving style<span class="hint">racing: own line, to the grip limit, 0.3 m from the cones</span></label>
+      <span class="seg" data-seg="style"><button data-v="normal">Normal</button><button data-v="racing">Racing</button></span></div>
+    <div class="row"><label>MPPI max speed (m/s)</label><input type="range" data-k="max_speed" min="2" max="25" step="0.5"><span class="val"></span></div>
+    <div class="row"><label>Edge margin (m)<span class="hint">edge cost starts this far inside</span></label><input type="range" data-k="boundary_margin" min="0" max="0.8" step="0.05"><span class="val"></span></div>
+    <div class="row"><label>Assumed latency (s)<span class="hint">MPPI's look ahead for its own delay</span></label><input type="range" data-k="latency" min="0" max="0.2" step="0.01"><span class="val"></span></div>
+    <div class="row"><label>Recovery braking<span class="hint">speed share shed per m of drift</span></label><input type="range" data-k="recover_gain" min="0" max="4" step="0.1"><span class="val"></span></div>
+    <div class="row"><label>Emergency stop</label><input type="checkbox" data-k="emergency_stop" data-int></div>
+    <div class="row"><label>Sim actuator delay (s)<span class="hint">command to it acting, the car's link</span></label><input type="range" data-k="command_delay" min="0" max="0.2" step="0.01"><span class="val"></span></div>
+    <div class="row"><label>Real time factor</label><input type="range" data-k="real_time_factor" min="0.1" max="2" step="0.1"><span class="val"></span></div>
+    <div class="row"><label>Pure pursuit speed (m/s)</label><input type="range" data-k="target_speed" min="2" max="20" step="0.5"><span class="val"></span></div>
+    <div class="row"><label>Car to start when off the track or spun</label><input type="checkbox" data-k="auto_reset"></div>
+  </section>
+
+  <section>
+    <h2>Status</h2>
+    <div class="stats">
+      <div class="stat"><b id="s_speed">-</b><span>speed m/s</span></div>
+      <div class="stat"><b id="s_planned">-</b><span>planned m/s</span></div>
+      <div class="stat"><b id="s_mode">-</b><span>MPPI mode</span></div>
+      <div class="stat"><b id="s_offset">-</b><span>offset m, max <i id="s_max">-</i></span></div>
+      <div class="stat"><b id="s_solve">-</b><span>solve ms, p95 <i id="s_p95">-</i> (50 budget)</span></div>
+      <div class="stat"><b id="s_events">-</b><span>emergency / recovering / resets</span></div>
+    </div>
+    <ul class="events" id="events"></ul>
+    <details><summary>Launch log</summary><pre id="log"></pre></details>
+  </section>
+</main>
+<script>
+const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
+let settings = null, editing = 0;
+const post = (path, body = {}) => fetch(path, {method: "POST", body: JSON.stringify(body)});
+const fmt = (v, d = 2) => v === null || v === undefined ? "-" : Number(v).toFixed(d);
+
+function send(changes) { editing = Date.now(); post("/api/settings", changes); }
+
+function render(s) {
+  settings = s;
+  if (Date.now() - editing < 1500) return;
+  $$("[data-k]").forEach(e => {
+    const v = s[e.dataset.k];
+    if (e.type === "checkbox") e.checked = !!v;
+    else if (document.activeElement !== e) e.value = v;
+    const out = e.nextElementSibling;
+    if (out && out.classList.contains("val")) out.textContent = v;
+  });
+  $$("[data-seg]").forEach(g => $$("button", g).forEach(b => b.classList.toggle("on", s[g.dataset.seg] === b.dataset.v)));
+  $$("[data-map]").forEach(e => e.checked = s.map[e.dataset.map].on);
+  $$("[data-mapn]").forEach(e => { if (document.activeElement !== e) e.value = s.map[e.dataset.mapn].n; });
+  $("#sigma").checked = s.compute === "lattepanda_sigma";
+}
+
+async function init() {
+  const o = await (await fetch("/api/options")).json();
+  $("#track").innerHTML = o.tracks.map(t => `<option>${t}</option>`).join("");
+  $("#vehicle").innerHTML = o.vehicles.map(t => `<option>${t}</option>`).join("");
+  $$("[data-k]").forEach(e => e.addEventListener(e.type === "range" ? "input" : "change", () => {
+    let v = e.type === "checkbox" ? e.checked : e.type === "range" || e.type === "number" ? Number(e.value) : e.value;
+    if (e.dataset.int !== undefined) v = v ? 1 : 0;
+    const out = e.nextElementSibling;
+    if (out && out.classList.contains("val")) out.textContent = v;
+    send({[e.dataset.k]: v});
+  }));
+  $$("[data-seg]").forEach(g => $$("button", g).forEach(b => b.onclick = () => {
+    $$("button", g).forEach(x => x.classList.toggle("on", x === b));
+    send({[g.dataset.seg]: b.dataset.v});
+  }));
+  $$("[data-map]").forEach(e => e.onchange = () => send({map: {[e.dataset.map]: {on: e.checked}}}));
+  $$("[data-mapn]").forEach(e => e.onchange = () => send({map: {[e.dataset.mapn]: {n: Number(e.value), on: Number(e.value) > 0}}}));
+  $("#sigma").onchange = e => send({compute: e.target.checked ? "lattepanda_sigma" : "full"});
+  $("#reseed").onclick = () => { const v = 1 + Math.floor(Math.random() * 9999); $("[data-k=map_seed]").value = v; send({map_seed: v}); };
+  $("#strength").oninput = e => $("#strength_v").textContent = "×" + e.target.value;
+  $$("[data-p]").forEach(b => b.onclick = () => {
+    const k = Number($("#strength").value), p = JSON.parse(b.dataset.p);
+    for (const key in p) p[key] *= k;
+    post("/api/perturb", p);
+  });
+  $("#start").onclick = () => post("/api/start");
+  $("#stop").onclick = () => post("/api/stop");
+  $("#reset").onclick = () => post("/api/reset");
+  poll();
+}
+
+async function poll() {
+  try {
+    const r = await (await fetch("/api/state")).json();
+    render(r.settings);
+    const st = $("#state");
+    st.textContent = r.state;
+    st.className = "pill " + r.state.split(" ")[0];
+    $("#uptime").textContent = r.uptime ? `${Math.floor(r.uptime / 60)}:${String(Math.floor(r.uptime % 60)).padStart(2, "0")}` : "";
+    $("#start").textContent = r.state === "running" ? "Restart" : "Start";
+    $("#start").classList.toggle("pending", r.pending_restart);
+    $("#banner").style.display = r.pending_restart ? "block" : "none";
+    const s = r.stats;
+    $("#s_speed").textContent = fmt(s.speed, 1);
+    $("#s_planned").textContent = fmt(s.planned, 1);
+    $("#s_offset").textContent = fmt(s.offset);
+    $("#s_max").textContent = fmt(s.max_offset);
+    $("#s_mode").textContent = s.mode || "-";
+    $("#s_mode").className = s.mode === "emergency stop" ? "bad" : s.mode === "recovering" ? "warn" : s.mode ? "good" : "";
+    $("#s_solve").textContent = fmt(s.solve_mean, 0);
+    $("#s_solve").className = s.solve_mean === null ? "" : s.solve_p95 > 50 ? "bad" : s.solve_p95 > 40 ? "warn" : "good";
+    $("#s_p95").textContent = fmt(s.solve_p95, 0);
+    $("#s_events").textContent = `${s.emergency} / ${s.recovering} / ${s.resets}`;
+    $("#events").innerHTML = r.events.map(e => `<li><time>${e.t}</time>${e.text.replace(/</g, "&lt;")}</li>`).join("");
+    const log = $("#log"), bottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
+    log.textContent = r.log.join("\n");
+    if (bottom) log.scrollTop = log.scrollHeight;
+  } catch (e) {
+    $("#state").textContent = "orchestrator not answering";
+  }
+  setTimeout(poll, 500);
+}
+init();
+</script>
+</body>
+</html>
