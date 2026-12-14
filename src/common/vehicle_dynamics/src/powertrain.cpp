@@ -117,7 +117,7 @@ struct Chain {
     std::vector<double> loss_rpm, loss_w, soc_x, soc_v, tq_rpm, tq_nm;
 };
 
-}
+}  // namespace
 
 void torque_envelope(const YAML::Node& car, std::vector<double>& rpm, std::vector<double>& torque, double soc, int n) {
     Chain ch(car);
@@ -131,4 +131,4 @@ void torque_envelope(const YAML::Node& car, std::vector<double>& rpm, std::vecto
     }
 }
 
-}
+}  // namespace vehicle_dynamics

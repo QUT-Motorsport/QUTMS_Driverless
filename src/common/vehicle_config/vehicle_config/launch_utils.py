@@ -35,7 +35,6 @@ def load_for(context):
 
 
 class VehicleParams(Substitution):
-
     def __init__(self, node):
         super().__init__()
         self.node = node

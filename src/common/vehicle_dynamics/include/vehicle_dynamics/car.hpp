@@ -24,4 +24,4 @@ bool flag(const YAML::Node& n, const std::string& key, bool def);
 std::string text(const YAML::Node& n, const std::string& key, const std::string& def = "");
 void table(const YAML::Node& n, const std::string& key, std::vector<double>& xs, std::vector<double>& ys);
 
-}
+}  // namespace vehicle_dynamics

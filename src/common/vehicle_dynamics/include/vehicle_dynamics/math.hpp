@@ -58,4 +58,4 @@ inline double lin_extrap(double x, const std::vector<double>& xs, const std::vec
     return ys[i] + (ys[i + 1] - ys[i]) * (x - xs[i]) / (xs[i + 1] - xs[i]);
 }
 
-}
+}  // namespace vehicle_dynamics

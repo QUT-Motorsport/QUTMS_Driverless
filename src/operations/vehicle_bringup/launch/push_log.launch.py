@@ -8,6 +8,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import ComposableNodeContainer, Node
 from launch_ros.descriptions import ComposableNode
+
 from vehicle_config.launch_utils import VehicleParams, vehicle_arg
 
 
@@ -33,7 +34,9 @@ def generate_launch_description():
     )
 
     trackdrive_launch = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(path.join(get_package_share_path("vehicle_bringup"), "mission_launch", "trackdrive.launch.py"))
+        PythonLaunchDescriptionSource(
+            path.join(get_package_share_path("vehicle_bringup"), "mission_launch", "trackdrive.launch.py")
+        )
     )
 
     zenoh_node = Node(
