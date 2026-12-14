@@ -11,11 +11,11 @@
 #include <geometry_msgs/msg/twist.hpp>
 #include <geometry_msgs/msg/twist_stamped.hpp>
 #include <memory>
-#include <random>
 #include <nav_msgs/msg/odometry.hpp>
-#include <sensor_msgs/msg/imu.hpp>
 #include <nav_msgs/msg/path.hpp>
+#include <random>
 #include <rclcpp/rclcpp.hpp>
+#include <sensor_msgs/msg/imu.hpp>
 #include <sstream>
 #include <std_srvs/srv/trigger.hpp>
 #include <string>
@@ -23,19 +23,19 @@
 #include <visualization_msgs/msg/marker_array.hpp>
 
 #include "vehicle_dynamics/simulator.hpp"
-#include "vehicle_dynamics_sim/track.hpp"
 #include "vehicle_dynamics_sim/lidar/fairy.hpp"
 #include "vehicle_dynamics_sim/map_errors.hpp"
 #include "vehicle_dynamics_sim/msg/perturb.hpp"
 #include "vehicle_dynamics_sim/msg/vehicle_state.hpp"
+#include "vehicle_dynamics_sim/track.hpp"
 
 namespace vd = vehicle_dynamics;
 using vehicle_dynamics_sim::dist;
 using vehicle_dynamics_sim::Point;
 using vehicle_dynamics_sim::Track;
 namespace lidar = vehicle_dynamics_sim::lidar;
-using vehicle_dynamics_sim::MapErrors;
 using vehicle_dynamics_sim::corrupt;
+using vehicle_dynamics_sim::MapErrors;
 using visualization_msgs::msg::Marker;
 using visualization_msgs::msg::MarkerArray;
 
@@ -76,7 +76,7 @@ std_msgs::msg::ColorRGBA rgba(float r, float g, float b, float a = 1) {
     return c;
 }
 
-}
+}  // namespace
 
 class SimNode : public rclcpp::Node {
    public:
@@ -144,7 +144,8 @@ class SimNode : public rclcpp::Node {
         corrupt_map({false_cones, swapped, outside, isolated, patterns, decoys, plausibility}, seed);
         reset();
         if (lidar && lidar_xyz.size() == 3 && lidar_rpy.size() == 3) {
-            scene_ = std::make_unique<lidar::Scene>(track_, lidar::Scene::Options{undulation, static_cast<unsigned>(seed)});
+            scene_ =
+                std::make_unique<lidar::Scene>(track_, lidar::Scene::Options{undulation, static_cast<unsigned>(seed)});
             lo.xyz = {lidar_xyz[0], lidar_xyz[1], lidar_xyz[2] + chassis_height};
             lo.rpy = {lidar_rpy[0], lidar_rpy[1], lidar_rpy[2]};
             lo.seed = static_cast<unsigned>(seed);
@@ -159,8 +160,8 @@ class SimNode : public rclcpp::Node {
             m.transform.translation.z = lidar_xyz[2];
             m.transform.rotation = quat_rpy(lidar_rpy[0], lidar_rpy[1], lidar_rpy[2]);
             static_tf_->sendTransform(m);
-            RCLCPP_INFO(get_logger(), "Fairy lidar: %zu cones, packets to %s:%d, device info to :%d", scene_->cones().size(),
-                        lo.host.c_str(), lo.msop_port, lo.difop_port);
+            RCLCPP_INFO(get_logger(), "Fairy lidar: %zu cones, packets to %s:%d, device info to :%d",
+                        scene_->cones().size(), lo.host.c_str(), lo.msop_port, lo.difop_port);
             lidar_log_ = create_wall_timer(std::chrono::seconds(10), [this] {
                 auto s = lidar_->stats();
                 RCLCPP_INFO(get_logger(), "lidar: %lu packets, %.0f points/s, %.0f ms compute per s%s",
@@ -185,7 +186,7 @@ class SimNode : public rclcpp::Node {
         centreline_pub_ =
             create_publisher<nav_msgs::msg::Path>("vehicle_dynamics/centreline", rclcpp::QoS(1).transient_local());
         cones_pub_ = create_publisher<driverless_msgs::msg::ConeDetectionStamped>("vehicle_dynamics/cones",
-                                                                                 rclcpp::QoS(1).transient_local());
+                                                                                  rclcpp::QoS(1).transient_local());
         tf_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
         ackermann_sub_ = create_subscription<ackermann_msgs::msg::AckermannDriveStamped>(
             "control/driving_command", 1, [this](ackermann_msgs::msg::AckermannDriveStamped::SharedPtr m) {
@@ -204,11 +205,16 @@ class SimNode : public rclcpp::Node {
         param_cb_ = add_on_set_parameters_callback([this](const std::vector<rclcpp::Parameter>& ps) {
             for (const auto& p : ps) {
                 const auto& n = p.get_name();
-                if (n == "command_delay") cmd_delay_ = std::max(0.0, p.as_double());
-                else if (n == "auto_reset") auto_reset_ = p.as_bool();
-                else if (n == "target_speed") target_speed_ = p.as_double();
-                else if (n == "lateral_accel") ay_target_ = p.as_double() * vd::G;
-                else if (n == "real_time_factor") rtf_ = std::max(0.01, p.as_double());
+                if (n == "command_delay")
+                    cmd_delay_ = std::max(0.0, p.as_double());
+                else if (n == "auto_reset")
+                    auto_reset_ = p.as_bool();
+                else if (n == "target_speed")
+                    target_speed_ = p.as_double();
+                else if (n == "lateral_accel")
+                    ay_target_ = p.as_double() * vd::G;
+                else if (n == "real_time_factor")
+                    rtf_ = std::max(0.01, p.as_double());
             }
             rcl_interfaces::msg::SetParametersResult r;
             r.successful = true;
@@ -246,8 +252,8 @@ class SimNode : public rclcpp::Node {
             for (int i = 0; i < 4; i++) x_[vd::OM + i] = x_[vd::U] > 0.5 ? x_[vd::OM + i] * k : u / model_->Rw[i];
             x_[vd::U] = u;
         }
-        RCLCPP_INFO(get_logger(), "perturbed: %.2f m left, %.1f deg, %.2f rad/s yaw, %.1f m/s side, %+.1f m/s", m.lateral,
-                    vd::deg(m.heading), m.yaw_rate, m.side_speed, m.speed);
+        RCLCPP_INFO(get_logger(), "perturbed: %.2f m left, %.1f deg, %.2f rad/s yaw, %.1f m/s side, %+.1f m/s",
+                    m.lateral, vd::deg(m.heading), m.yaw_rate, m.side_speed, m.speed);
     }
 
     void reset() {
@@ -460,7 +466,8 @@ class SimNode : public rclcpp::Node {
                 ins_wander();
                 if (t_ - last_ins_ >= 1.0 / ins_rate_) {
                     last_ins_ = std::max(last_ins_ + 1.0 / ins_rate_, t_ - 1.0 / ins_rate_);
-                    publish_ins(rclcpp::Time(wall.nanoseconds() - static_cast<int64_t>((steps - 1 - k) * dt_ / rtf_ * 1e9)));
+                    publish_ins(
+                        rclcpp::Time(wall.nanoseconds() - static_cast<int64_t>((steps - 1 - k) * dt_ / rtf_ * 1e9)));
                 }
             }
             if (lidar_) {

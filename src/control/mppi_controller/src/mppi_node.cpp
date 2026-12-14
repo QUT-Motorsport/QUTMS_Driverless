@@ -3,8 +3,8 @@
 #include <tf2_ros/transform_listener.h>
 
 #include <ackermann_msgs/msg/ackermann_drive_stamped.hpp>
-#include <driverless_msgs/msg/cone_detection_stamped.hpp>
 #include <cmath>
+#include <driverless_msgs/msg/cone_detection_stamped.hpp>
 #include <geometry_msgs/msg/twist_stamped.hpp>
 #include <memory>
 #include <nav_msgs/msg/odometry.hpp>
@@ -36,7 +36,7 @@ geometry_msgs::msg::Point pt(double x, double y) {
 double yaw_of(const geometry_msgs::msg::Quaternion& q) {
     return std::atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z));
 }
-}
+}  // namespace
 
 class MppiNode : public rclcpp::Node {
    public:
@@ -70,7 +70,8 @@ class MppiNode : public rclcpp::Node {
         any.dynamic_typing = true;
         for (const auto& name : param_names()) {
             auto v = declare_parameter(name, rclcpp::ParameterValue(get_param(p, name)), any);
-            set_param(p, name, v.get_type() == rclcpp::ParameterType::PARAMETER_INTEGER ? v.get<int64_t>() : v.get<double>());
+            set_param(p, name,
+                      v.get_type() == rclcpp::ParameterType::PARAMETER_INTEGER ? v.get<int64_t>() : v.get<double>());
         }
 
         param_cb_ = add_on_set_parameters_callback([this](const std::vector<rclcpp::Parameter>& ps) {
@@ -103,16 +104,16 @@ class MppiNode : public rclcpp::Node {
             path_sub_ = create_subscription<nav_msgs::msg::Path>(
                 path_topic, path_qos, [this](nav_msgs::msg::Path::SharedPtr m) { on_path(*m); });
         if (!odometry_topic.empty()) {
-            odom_sub_ = create_subscription<nav_msgs::msg::Odometry>(
-                odometry_topic, 1, [this](nav_msgs::msg::Odometry::SharedPtr m) {
-                    meas_.x = m->pose.pose.position.x;
-                    meas_.y = m->pose.pose.position.y;
-                    meas_.yaw = yaw_of(m->pose.pose.orientation);
-                    meas_.vx = m->twist.twist.linear.x;
-                    meas_.vy = m->twist.twist.linear.y;
-                    meas_.yaw_rate = m->twist.twist.angular.z;
-                    pose_time_ = vel_time_ = now();
-                });
+            odom_sub_ = create_subscription<nav_msgs::msg::Odometry>(odometry_topic, 1,
+                                                                     [this](nav_msgs::msg::Odometry::SharedPtr m) {
+                                                                         meas_.x = m->pose.pose.position.x;
+                                                                         meas_.y = m->pose.pose.position.y;
+                                                                         meas_.yaw = yaw_of(m->pose.pose.orientation);
+                                                                         meas_.vx = m->twist.twist.linear.x;
+                                                                         meas_.vy = m->twist.twist.linear.y;
+                                                                         meas_.yaw_rate = m->twist.twist.angular.z;
+                                                                         pose_time_ = vel_time_ = now();
+                                                                     });
         } else {
             tf_buffer_ = std::make_unique<tf2_ros::Buffer>(get_clock());
             tf_listener_ = std::make_unique<tf2_ros::TransformListener>(*tf_buffer_);
@@ -208,12 +209,14 @@ class MppiNode : public rclcpp::Node {
             return;
         }
         if (trace_ && c.ok && c.path.closed()) {
-            if (loop_.empty()) RCLCPP_INFO(get_logger(), "loop closed: %.0f m, from here the whole track is known", c.path.length());
+            if (loop_.empty())
+                RCLCPP_INFO(get_logger(), "loop closed: %.0f m, from here the whole track is known", c.path.length());
             loop_ = c.path;
         }
         if (c.ok && !have_path_ && c.path.length() < min_corridor_) {
-            RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 3000, "holding: %.0f m of corridor from %zu cones, want %.0f m",
-                                 c.path.length(), cones_.size(), min_corridor_);
+            RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 3000,
+                                 "holding: %.0f m of corridor from %zu cones, want %.0f m", c.path.length(),
+                                 cones_.size(), min_corridor_);
             corridor_dirty_ = true;
             return;
         }
@@ -225,7 +228,8 @@ class MppiNode : public rclcpp::Node {
         controller_->set_path(c.path);
         have_path_ = have_corridor_ = true;
         edge_unsure_ = 0;
-        for (const auto& v : cone_cov_) edge_unsure_ = std::max(edge_unsure_, std::sqrt(std::max(0.0, 0.5 * (v[0] + v[2]))));
+        for (const auto& v : cone_cov_)
+            edge_unsure_ = std::max(edge_unsure_, std::sqrt(std::max(0.0, 0.5 * (v[0] + v[2]))));
         RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 10000,
                              "corridor: %.0f m %s from %zu cones, %zu inside dropped, %zu outside ignored",
                              c.path.length(), c.path.closed() ? "loop" : "open", cones_.size(), c.inside.size(),
@@ -308,8 +312,10 @@ class MppiNode : public rclcpp::Node {
         double ya = yaw_of(a.transform.rotation), yb = yaw_of(b.transform.rotation);
         double c = std::cos(ya), s = std::sin(ya);
         geometry_msgs::msg::TransformStamped t = b;
-        t.transform.translation.x = a.transform.translation.x + c * b.transform.translation.x - s * b.transform.translation.y;
-        t.transform.translation.y = a.transform.translation.y + s * b.transform.translation.x + c * b.transform.translation.y;
+        t.transform.translation.x =
+            a.transform.translation.x + c * b.transform.translation.x - s * b.transform.translation.y;
+        t.transform.translation.y =
+            a.transform.translation.y + s * b.transform.translation.x + c * b.transform.translation.y;
         t.transform.rotation.x = t.transform.rotation.y = 0;
         t.transform.rotation.z = std::sin(0.5 * (ya + yb));
         t.transform.rotation.w = std::cos(0.5 * (ya + yb));
@@ -483,7 +489,8 @@ class MppiNode : public rclcpp::Node {
             g.scale.x = model_->wheelbase + 0.9;
             g.scale.y = 1.4;
             g.scale.z = 0.12;
-            g.color = speed_colour(plan[i].speed, static_cast<float>(0.35 * (1.0 - static_cast<double>(i) / plan.size()) + 0.05));
+            g.color = speed_colour(plan[i].speed,
+                                   static_cast<float>(0.35 * (1.0 - static_cast<double>(i) / plan.size()) + 0.05));
             arr.markers.push_back(g);
         }
         for (int i = id; i < ghosts_; i++) {
@@ -503,8 +510,8 @@ class MppiNode : public rclcpp::Node {
         ema(hud_solve_, st.solve_ms, 0.15);
         if (hud_text_.empty() || ++hud_tick_ % 5 == 0) {
             char buf[160];
-            std::snprintf(buf, sizeof(buf), "%.1f m/s  |  Mppi Count: %d, Culled Count: %d  |  Latency: %.0f ms", hud_speed_,
-                          static_cast<int>(std::lround(hud_samples_ / 5) * 5),
+            std::snprintf(buf, sizeof(buf), "%.1f m/s  |  Mppi Count: %d, Culled Count: %d  |  Latency: %.0f ms",
+                          hud_speed_, static_cast<int>(std::lround(hud_samples_ / 5) * 5),
                           static_cast<int>(std::lround(hud_culled_ / 5) * 5), hud_solve_);
             hud_text_ = buf;
             if (have_corridor_) {
@@ -571,6 +578,6 @@ class MppiNode : public rclcpp::Node {
     bool invert_steering_ = false, have_path_ = false;
 };
 
-}
+}  // namespace mppi_controller
 
 RCLCPP_COMPONENTS_REGISTER_NODE(mppi_controller::MppiNode)

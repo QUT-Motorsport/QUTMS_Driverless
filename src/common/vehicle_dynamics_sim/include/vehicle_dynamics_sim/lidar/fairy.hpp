@@ -23,21 +23,21 @@ struct BodyPose {
 struct FairyOptions {
     std::string host = "127.0.0.1";
     int msop_port = 6699, difop_port = 7788;
-    std::array<double, 3> xyz{0, 0, 1.0}, rpy{0, 0, 0};  // m, rad
+    std::array<double, 3> xyz{0, 0, 1.0}, rpy{0, 0, 0};   // m, rad
     double divergence_h = 0.0017, divergence_v = 0.0017;  // rad
     double precision = 0.01;                              // m
     double max_range = 150, range_10pct = 80;             // m
     double detect_spread = 0.25;
-    double pulse_merge = 0.3;                             // m
-    double noise_rate = 2e-5;                             // per firing
+    double pulse_merge = 0.3;  // m
+    double noise_rate = 2e-5;  // per firing
     bool blind_gap = true;
-    double gap_start_deg = 180;                           // once a second gap
+    double gap_start_deg = 180;  // once a second gap
     unsigned seed = 1;
     int threads = 4;
 };
 
 class FairyLidar {
-public:
+   public:
     FairyLidar(const Scene& scene, const FairyOptions& o);
     ~FairyLidar();
     FairyLidar(const FairyLidar&) = delete;
@@ -55,7 +55,7 @@ public:
     static constexpr int COLUMNS_PER_REV = 1440, PKT_LEN = 1248;
     static constexpr double BLOCK_NS = 1e9 / (10.0 * COLUMNS_PER_REV);
 
-private:
+   private:
     void run();
     bool render(const std::vector<BodyPose>& poses, int64_t column, uint8_t* pkt, uint64_t& points) const;
     void difop(uint8_t* pkt) const;
@@ -76,4 +76,4 @@ private:
     Stats stats_;
 };
 
-}
+}  // namespace vehicle_dynamics_sim::lidar

@@ -9,14 +9,15 @@ namespace vehicle_dynamics_sim::lidar {
 namespace {
 
 double hash01(int64_t i, int64_t j, uint64_t seed) {
-    uint64_t h = seed ^ (static_cast<uint64_t>(i) * 0x9E3779B97F4A7C15ull) ^ (static_cast<uint64_t>(j) * 0xC2B2AE3D27D4EB4Full);
+    uint64_t h =
+        seed ^ (static_cast<uint64_t>(i) * 0x9E3779B97F4A7C15ull) ^ (static_cast<uint64_t>(j) * 0xC2B2AE3D27D4EB4Full);
     h ^= h >> 31;
     h *= 0xBF58476D1CE4E5B9ull;
     h ^= h >> 29;
     return static_cast<double>(h >> 11) * (1.0 / 9007199254740992.0);
 }
 
-}
+}  // namespace
 
 Scene::Scene(const Track& truth, const Options& o, const Materials& m) : o_(o), m_(m) {
     std::mt19937 rng(o.seed);
@@ -32,7 +33,8 @@ Scene::Scene(const Track& truth, const Options& o, const Materials& m) : o_(o), 
         cones_.push_back({p.x, p.y, 0, turn(rng), big(p) ? ConeKind::LargeOrange : ConeKind::Orange});
 
     double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    for (const auto& c : cones_) x0 = std::min(x0, c.x), y0 = std::min(y0, c.y), x1 = std::max(x1, c.x), y1 = std::max(y1, c.y);
+    for (const auto& c : cones_)
+        x0 = std::min(x0, c.x), y0 = std::min(y0, c.y), x1 = std::max(x1, c.x), y1 = std::max(y1, c.y);
     if (cones_.empty()) x0 = y0 = -50, x1 = y1 = 50;
     const double pad = 80;
     gx0_ = x0 - pad, gy0_ = y0 - pad;
@@ -99,9 +101,12 @@ double Scene::cone_rho(const Cone& c, double z) const {
     bool stripe = false;
     for (auto [lo, hi] : s.stripes) stripe |= z >= lo && z <= hi;
     switch (c.kind) {
-        case ConeKind::Blue: return stripe ? m_.white : m_.blue;
-        case ConeKind::Yellow: return stripe ? m_.black : m_.yellow;
-        default: return stripe ? m_.white : m_.orange;
+        case ConeKind::Blue:
+            return stripe ? m_.white : m_.blue;
+        case ConeKind::Yellow:
+            return stripe ? m_.black : m_.yellow;
+        default:
+            return stripe ? m_.white : m_.orange;
     }
 }
 
@@ -136,7 +141,8 @@ bool Scene::cast_cone(const Cone& c, Vec3 o, Vec3 d, double t_max, Hit& hit) con
         }
         if (ok && axis >= 0 && t0 > 0 && t0 < best) {
             best = t0;
-            n_best = {axis == 0 ? (neg ? -1.0 : 1.0) : 0, axis == 1 ? (neg ? -1.0 : 1.0) : 0, axis == 2 ? (neg ? -1.0 : 1.0) : 0};
+            n_best = {axis == 0 ? (neg ? -1.0 : 1.0) : 0, axis == 1 ? (neg ? -1.0 : 1.0) : 0,
+                      axis == 2 ? (neg ? -1.0 : 1.0) : 0};
             z_best = lo.z + t0 * ld.z;
         }
     }
@@ -197,4 +203,4 @@ bool Scene::cast(Vec3 o, Vec3 d, double t_min, double t_max, const std::vector<i
     return any;
 }
 
-}
+}  // namespace vehicle_dynamics_sim::lidar

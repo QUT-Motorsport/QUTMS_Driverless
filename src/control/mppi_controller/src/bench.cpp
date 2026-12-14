@@ -1,6 +1,6 @@
 // ros2 run mppi_controller bench [--track small_track] [--laps 3] [--time 90] [--set name=value ...] [--csv file]
-#include <ament_index_cpp/get_package_share_directory.hpp>
 #include <algorithm>
+#include <ament_index_cpp/get_package_share_directory.hpp>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -53,7 +53,7 @@ int usage() {
     return 1;
 }
 
-}
+}  // namespace
 
 int main(int argc, char** argv) {
     std::string track_name = "small_track", vehicle, tyre_dir, csv;
@@ -67,24 +67,38 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
         auto next = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
-        if (a == "--track") track_name = next();
-        else if (a == "--laps") o.laps = std::stoi(next());
-        else if (a == "--time") o.time = std::stod(next());
-        else if (a == "--vehicle") vehicle = next();
-        else if (a == "--tyre-dir") tyre_dir = next();
-        else if (a == "--latency") o.latency = std::stod(next());
-        else if (a == "--rate") o.rate = std::stod(next());
-        else if (a == "--direct-drive") o.direct_drive = true;
-        else if (a == "--start-offset") start_offset = std::stod(next());
-        else if (a == "--start-speed") o.start_speed = std::stod(next());
-        else if (a == "--no-corridor") corridor = false;
+        if (a == "--track")
+            track_name = next();
+        else if (a == "--laps")
+            o.laps = std::stoi(next());
+        else if (a == "--time")
+            o.time = std::stod(next());
+        else if (a == "--vehicle")
+            vehicle = next();
+        else if (a == "--tyre-dir")
+            tyre_dir = next();
+        else if (a == "--latency")
+            o.latency = std::stod(next());
+        else if (a == "--rate")
+            o.rate = std::stod(next());
+        else if (a == "--direct-drive")
+            o.direct_drive = true;
+        else if (a == "--start-offset")
+            start_offset = std::stod(next());
+        else if (a == "--start-speed")
+            o.start_speed = std::stod(next());
+        else if (a == "--no-corridor")
+            corridor = false;
         else if (a == "--controller") {
             std::string c = next();
             if (c != "pp" && c != "mppi") return usage();
             o.pure_pursuit = c == "pp";
-        } else if (a == "--pp-speed") o.pp_speed = std::stod(next());
-        else if (a == "--pp-lateral-accel") o.pp_lateral_accel = std::stod(next()) * vd::G;
-        else if (a == "--csv") csv = next();
+        } else if (a == "--pp-speed")
+            o.pp_speed = std::stod(next());
+        else if (a == "--pp-lateral-accel")
+            o.pp_lateral_accel = std::stod(next()) * vd::G;
+        else if (a == "--csv")
+            csv = next();
         else if (a == "--set") {
             std::string kv = next();
             auto eq = kv.find('=');
@@ -93,7 +107,8 @@ int main(int argc, char** argv) {
                 return usage();
             }
             width_set |= kv.substr(0, eq) == "half_width";
-        } else return usage();
+        } else
+            return usage();
     }
 
     std::string path = find_track(track_name);
@@ -139,8 +154,8 @@ int main(int argc, char** argv) {
     o.start_x -= start_offset * std::sin(o.start_yaw);
     o.start_y += start_offset * std::cos(o.start_yaw);
     std::printf("%s, %s: %.0f m %s, half width %.2f m (10th percentile, median %.2f)\n", model.name.c_str(),
-                fs::path(path).stem().c_str(), ctl.path().length(), ctl.path().closed() ? "loop" : "open",
-                q.half_width, percentile(widths, 0.5));
+                fs::path(path).stem().c_str(), ctl.path().length(), ctl.path().closed() ? "loop" : "open", q.half_width,
+                percentile(widths, 0.5));
     std::printf("%d samples, %.2f s horizon, %d knots, rollout dt %.4f s (%.4f above %.1f m/s), %.0f Hz\n", q.samples,
                 q.horizon, static_cast<int>(std::lround(q.horizon / q.knot_dt)), q.model_dt, q.model_dt_fast,
                 q.fast_speed, o.rate);
@@ -161,9 +176,11 @@ int main(int argc, char** argv) {
     mc::ClosedLoopResult r = mc::run_closed_loop(model, ctl, cones, o, log);
 
     for (size_t i = 0; i < r.lap_times.size(); i++) std::printf("lap %zu  %.2f s\n", i + 1, r.lap_times[i]);
-    double mean_ms = r.solve_ms.empty() ? 0 : std::accumulate(r.solve_ms.begin(), r.solve_ms.end(), 0.0) / r.solve_ms.size();
+    double mean_ms =
+        r.solve_ms.empty() ? 0 : std::accumulate(r.solve_ms.begin(), r.solve_ms.end(), 0.0) / r.solve_ms.size();
     std::printf(
-        "%s after %.1f s, %.0f m: mean %.2f m/s, top %.2f m/s, peak ay %.2f g, peak sideslip %.1f deg, max offset %.2f m "
+        "%s after %.1f s, %.0f m: mean %.2f m/s, top %.2f m/s, peak ay %.2f g, peak sideslip %.1f deg, max offset %.2f "
+        "m "
         "(edge %.2f), nearest cone %.2f m, %d cone strikes\n",
         r.left_track ? "LEFT THE TRACK" : "ok", r.time, r.distance, r.mean_speed, r.max_speed, r.max_ay / vd::G,
         vd::deg(r.max_sideslip), r.max_lateral, q.half_width - q.car_half_width, r.min_cone_distance, r.cone_strikes);

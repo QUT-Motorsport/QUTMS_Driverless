@@ -1,6 +1,6 @@
 // ros2 run mppi_controller trace_check [track ...]
-#include <cstdio>
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <random>
@@ -40,8 +40,10 @@ int main(int argc, char** argv) {
             double b1 = 1e9, b2 = 1e9;
             for (const auto& c : v) {
                 double d = std::hypot(c.x - x, c.y - y);
-                if (d < b1) b2 = b1, c2 = c1, b1 = d, c1 = &c;
-                else if (d < b2) b2 = d, c2 = &c;
+                if (d < b1)
+                    b2 = b1, c2 = c1, b1 = d, c1 = &c;
+                else if (d < b2)
+                    b2 = d, c2 = &c;
             }
             if (!c1) return 1e9;
             if (!c2 || std::hypot(c1->x - c2->x, c1->y - c2->y) > 7) return b1;
@@ -77,7 +79,8 @@ int main(int argc, char** argv) {
             mc::Path p = mc::trace_centre(map, cx, cy, ch, {}, 0.25);
             if (!p.empty() && !std::getenv("TRACE_RAW")) {
                 mc::Corridor cor = mc::build_corridor(p, map);
-                if (std::getenv("TRACE_LEN")) std::printf("raw %.1f built %.1f\n", p.length(), cor.ok ? cor.path.length() : -1.0);
+                if (std::getenv("TRACE_LEN"))
+                    std::printf("raw %.1f built %.1f\n", p.length(), cor.ok ? cor.path.length() : -1.0);
                 if (cor.ok) p = cor.path;
             }
             stations++;
@@ -114,8 +117,10 @@ int main(int argc, char** argv) {
                 truth.point(std::fmod(s + 0.5, truth.length()), x2, y2);
                 mc::Path p = mc::trace_centre(full, x, y, std::atan2(y2 - y, x2 - x), {}, 0.25);
                 tries++;
-                if (p.closed()) loops++;
-                else shortest = std::min(shortest, p.length());
+                if (p.closed())
+                    loops++;
+                else
+                    shortest = std::min(shortest, p.length());
                 if (const char* dump = std::getenv("FULL_DUMP"); dump && !p.closed()) {
                     FILE* f = std::fopen(dump, "a");
                     std::fprintf(f, "case,%s,%.1f,%.3f,%.3f,%.4f\n", name.c_str(), s, x, y, std::atan2(y2 - y, x2 - x));
@@ -124,14 +129,19 @@ int main(int argc, char** argv) {
                     std::fclose(f);
                 }
             }
-            std::printf("%-26s full map: loop from %d of %d starts (track %.0f m%s)\n", name.c_str(), loops, tries, truth.length(),
-                        loops < tries ? (", shortest open " + std::to_string(static_cast<int>(shortest)) + " m").c_str() : "");
+            std::printf(
+                "%-26s full map: loop from %d of %d starts (track %.0f m%s)\n", name.c_str(), loops, tries,
+                truth.length(),
+                loops < tries ? (", shortest open " + std::to_string(static_cast<int>(shortest)) + " m").c_str() : "");
         }
         std::sort(goods.begin(), goods.end());
-        std::printf("%-26s %3d stations | right for: median %5.1f m, worst 10%% %5.1f m | under 10 m %4.1f%% | under 3 m %4.1f%%\n",
-                    name.c_str(), stations, goods[goods.size() / 2], goods[goods.size() / 10], 100.0 * short_ / stations,
-                    100.0 * bad / stations);
+        std::printf(
+            "%-26s %3d stations | right for: median %5.1f m, worst 10%% %5.1f m | under 10 m %4.1f%% | under 3 m "
+            "%4.1f%%\n",
+            name.c_str(), stations, goods[goods.size() / 2], goods[goods.size() / 10], 100.0 * short_ / stations,
+            100.0 * bad / stations);
         all_st += stations, all_short += short_, all_bad += bad;
     }
-    std::printf("all: under 10 m right %.1f%%, under 3 m %.1f%%\n", 100.0 * all_short / all_st, 100.0 * all_bad / all_st);
+    std::printf("all: under 10 m right %.1f%%, under 3 m %.1f%%\n", 100.0 * all_short / all_st,
+                100.0 * all_bad / all_st);
 }

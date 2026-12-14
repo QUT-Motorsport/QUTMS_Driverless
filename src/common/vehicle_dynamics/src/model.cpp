@@ -64,7 +64,7 @@ std::string find_tyre(const std::string& file, const std::vector<std::string>& d
                              ", set QUTMS_TYRE_DIR");
 }
 
-}
+}  // namespace
 
 Damper::Damper(const YAML::Node& d) {
     if (!d || !d.IsMap()) return;
@@ -634,4 +634,4 @@ void Model::derivative(const State& x, const Controls& c, State& dx, Outputs* o,
 
 Model load(const std::string& vehicle, const std::string& tyre_dir) { return Model(load_car(vehicle), tyre_dir); }
 
-}
+}  // namespace vehicle_dynamics

@@ -60,4 +60,4 @@ struct RegisteredDriver {
 std::map<std::string, Registered>& planners();
 std::map<std::string, RegisteredDriver>& drivers();
 
-}
+}  // namespace track_eval

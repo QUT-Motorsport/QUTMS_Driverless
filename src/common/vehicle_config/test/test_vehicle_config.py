@@ -13,7 +13,12 @@ def put(path, data):
 def cars(tmp_path, monkeypatch):
     monkeypatch.setattr(vc, "vehicles_dir", lambda: tmp_path)
     monkeypatch.delenv(vc.ENV, raising=False)
-    patch = {"front_left": [1.5, 0.6, 0], "front_right": [1.5, -0.6, 0], "rear_left": [0, 0.58, 0], "rear_right": [0, -0.58, 0]}
+    patch = {
+        "front_left": [1.5, 0.6, 0],
+        "front_right": [1.5, -0.6, 0],
+        "rear_left": [0, 0.58, 0],
+        "rear_right": [0, -0.58, 0],
+    }
     put(
         tmp_path / "old/model.yaml",
         {

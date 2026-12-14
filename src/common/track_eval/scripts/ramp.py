@@ -5,15 +5,15 @@ ros2 run track_eval ramp.py --algos corridor+mppi,centreline+pp --jobs 4
 ros2 run track_eval ramp.py --axis plausibility --level 3 --algos corridor+pp
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
+from pathlib import Path
 import statistics
 import subprocess
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 from ament_index_python.packages import get_package_prefix, get_package_share_path
 
@@ -41,9 +41,27 @@ class Ramp:
         level, plaus = (step, a.plausibility) if a.axis == "quantity" else (a.level, step)
         if clean:
             level = 0
-        cmd = [eval_binary(), "--algo", algo, "--track", track, "--level", str(level), "--mix", a.mix,
-               "--plausibility", str(plaus), "--seed", str(seed), "--laps", str(a.laps),
-               "--time-limit", str(time_limit), "--set", f"threads={self.threads}"]
+        cmd = [
+            eval_binary(),
+            "--algo",
+            algo,
+            "--track",
+            track,
+            "--level",
+            str(level),
+            "--mix",
+            a.mix,
+            "--plausibility",
+            str(plaus),
+            "--seed",
+            str(seed),
+            "--laps",
+            str(a.laps),
+            "--time-limit",
+            str(time_limit),
+            "--set",
+            f"threads={self.threads}",
+        ]
         for s in a.set:
             cmd += ["--set", s]
         p = subprocess.run(cmd, capture_output=True, text=True)
@@ -85,8 +103,11 @@ class Ramp:
 
 def table(results, algos, tracks, a):
     unit = "level" if a.axis == "quantity" else "plausibility"
-    lines = [f"Highest {unit} passed ({a.axis}, mix {a.mix if a.axis == 'quantity' else 'decoys'}, "
-             f"{a.seeds} seeds, {a.laps} laps, slower than {a.slow:g}x clean fails)", ""]
+    lines = [
+        f"Highest {unit} passed ({a.axis}, mix {a.mix if a.axis == 'quantity' else 'decoys'}, "
+        f"{a.seeds} seeds, {a.laps} laps, slower than {a.slow:g}x clean fails)",
+        "",
+    ]
     short = [t.replace("trackdrive_", "") for t in tracks]
     lines.append("| algorithm | median | " + " | ".join(short) + " |")
     lines.append("|---|---|" + "---|" * len(tracks))

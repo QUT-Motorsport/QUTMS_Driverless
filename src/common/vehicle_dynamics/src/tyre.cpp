@@ -27,7 +27,7 @@ double left_share(double r, double n) {
     return std::pow(std::max(0.0, 1 - std::pow(r, n)), 1 / n);
 }
 
-}
+}  // namespace
 
 TirFile read_tir(const std::string& path) {
     std::ifstream in(path);
@@ -144,7 +144,8 @@ void Tyre::build_zero_slip_tables() {
 }
 
 void Tyre::zero_slips(double gamma, double Fz, double& a0, double& k0) const {
-    double fz = (Fz / zero_fz_max_) * (kZeroFz - 1), g = (gamma + kZeroGammaMax) / (2 * kZeroGammaMax) * (kZeroGamma - 1);
+    double fz = (Fz / zero_fz_max_) * (kZeroFz - 1),
+           g = (gamma + kZeroGammaMax) / (2 * kZeroGammaMax) * (kZeroGamma - 1);
     if (a0_table_.empty() || fz < 0 || fz > kZeroFz - 1 || g < 0 || g > kZeroGamma - 1) {
         zero_slips(prepare(gamma, Fz), a0, k0);
         return;
@@ -359,4 +360,4 @@ void Tyre::vehicle_forces(bool left, double kappa, double alpha, double camber, 
     }
 }
 
-}
+}  // namespace vehicle_dynamics

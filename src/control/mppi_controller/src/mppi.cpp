@@ -93,7 +93,7 @@ double sq(double v) { return v * v; }
     X(w_boundary) X(w_sideslip) X(max_sideslip) X(w_speed) X(w_terminal_speed) X(w_rack_rate) X(w_drive_rate) \
     X(crash_cost) X(latency) X(speed_preview) X(solve_budget) X(explore_tail) X(cull_lambdas) X(stop_beyond)
 // clang-format on
-}
+}  // namespace
 
 std::vector<std::string> param_names() {
     std::vector<std::string> n;
@@ -106,10 +106,10 @@ std::vector<std::string> param_names() {
 }
 
 bool set_param(Params& p, const std::string& name, double value) {
-#define MPPI_SET_INT(f)                                \
-    if (name == #f) {                                  \
-        p.f = static_cast<int>(std::lround(value));    \
-        return true;                                   \
+#define MPPI_SET_INT(f)                             \
+    if (name == #f) {                               \
+        p.f = static_cast<int>(std::lround(value)); \
+        return true;                                \
     }
 #define MPPI_SET_DOUBLE(f) \
     if (name == #f) {      \
@@ -214,7 +214,8 @@ void Controller::shift(double elapsed) {
             continue;
         }
         double t = at - i;
-        u_[k] = {old[i].rack + t * (old[i + 1].rack - old[i].rack), old[i].drive + t * (old[i + 1].drive - old[i].drive)};
+        u_[k] = {old[i].rack + t * (old[i + 1].rack - old[i].rack),
+                 old[i].drive + t * (old[i + 1].drive - old[i].drive)};
     }
 }
 
@@ -360,8 +361,8 @@ void Controller::pursue(const vd::State& x, double s, double drift, double scale
         double step = p_.rack_rate * p_.knot_dt, r = model_.rack_for_steer(delta);
         v[k + 1].rack = std::clamp(std::clamp(r, v[k].rack - step, v[k].rack + step), -rack_limit_, rack_limit_);
     }
-    double target = scale * std::min(p_.max_speed, path_.safe_speed(s + 0.5 * u)) *
-                    std::max(0.25, 1 - p_.recover_gain * drift);
+    double target =
+        scale * std::min(p_.max_speed, path_.safe_speed(s + 0.5 * u)) * std::max(0.25, 1 - p_.recover_gain * drift);
     v[k].drive = std::clamp(0.6 * (target - u), -1.0, 1.0);
 }
 
@@ -410,7 +411,7 @@ Command Controller::update(const Measurement& m, double t) {
     active_ = std::clamp(active_, std::min(p_.samples, std::max(p_.policy_samples + 2, p_.min_samples)), p_.samples);
     const int K = active_, N = knots_, P = std::clamp(p_.policy_samples, 0, K - 1);
     cull_at_ = p_.cull_lambdas > 0 && have_prev_ ? rho_prev_ + p_.cull_lambdas * lambda_
-                                                  : std::numeric_limits<double>::infinity();
+                                                 : std::numeric_limits<double>::infinity();
     const double beta = std::clamp(p_.noise_smoothing, 0.0, 0.99), sb = std::sqrt(1 - beta * beta);
     const double rack_sigma = p_.rack_sigma / (1 + sq(m.vx / std::max(0.1, p_.noise_speed)));
     const std::vector<Knot> before = u_;
@@ -423,7 +424,8 @@ Command Controller::update(const Measurement& m, double t) {
             std::copy(u_.begin(), u_.end(), v);
             double policy = -1;
             if (i >= 1 && i <= P) {
-                policy = p_.policy_speed_min + (p_.policy_speed_max - p_.policy_speed_min) * (i - 1) / std::max(1, P - 1);
+                policy =
+                    p_.policy_speed_min + (p_.policy_speed_max - p_.policy_speed_min) * (i - 1) / std::max(1, P - 1);
             } else if (i > 0) {
                 // same result for any thread count
                 w.rng.seed(p_.seed * 0x9E3779B97F4A7C15ULL + iteration * 1000003ULL + i);
@@ -523,8 +525,8 @@ Command Controller::update(const Measurement& m, double t) {
             cmd.brake = std::max(cmd.brake, std::min(1.0, p_.recover_gain * drift));
         }
     }
-    const bool danger = p_.emergency_stop && (std::abs(here.e) > edge ||
-                                              (plan_crashed && stats_.plan_crash_time <= p_.emergency_time));
+    const bool danger =
+        p_.emergency_stop && (std::abs(here.e) > edge || (plan_crashed && stats_.plan_crash_time <= p_.emergency_time));
     stats_.emergency = danger && m.vx > p_.recover_min_speed;
     if (stats_.emergency) {
         cmd.speed = 0;
@@ -561,8 +563,10 @@ Command Controller::update(const Measurement& m, double t) {
     stats_.effective_samples = 1 / sum2;
     stats_.temperature = lambda_;
     stats_.samples = K;
-    stats_.crashed = static_cast<int>(std::count_if(crashed_.begin(), crashed_.begin() + K, [](int c) { return c > 0; }));
-    stats_.culled = static_cast<int>(std::count_if(crashed_.begin(), crashed_.begin() + K, [](int c) { return c < 0; }));
+    stats_.crashed =
+        static_cast<int>(std::count_if(crashed_.begin(), crashed_.begin() + K, [](int c) { return c > 0; }));
+    stats_.culled =
+        static_cast<int>(std::count_if(crashed_.begin(), crashed_.begin() + K, [](int c) { return c < 0; }));
     if (p_.adaptive_samples && stats_.solve_ms > 0) {
         double budget = 1000 * p_.solve_budget;
         solve_avg_ = solve_avg_ > 0 ? 0.7 * solve_avg_ + 0.3 * stats_.solve_ms : stats_.solve_ms;
@@ -579,8 +583,7 @@ std::vector<std::vector<PlanPoint>> Controller::rollouts(int n) const {
     std::vector<int> order(K);
     std::iota(order.begin(), order.end(), 0);
     n = std::clamp(n, 0, K);
-    std::partial_sort(order.begin(), order.begin() + n, order.end(),
-                      [&](int a, int b) { return cost_[a] < cost_[b]; });
+    std::partial_sort(order.begin(), order.begin() + n, order.end(), [&](int a, int b) { return cost_[a] < cost_[b]; });
     std::vector<std::vector<PlanPoint>> out;
     for (int i = 0; i < n; i++)
         out.emplace_back(traj_.begin() + order[i] * knots_, traj_.begin() + (order[i] + 1) * knots_);
@@ -602,10 +605,11 @@ std::vector<RolloutView> Controller::rollout_view(int n) const {
         v.weight = std::exp(-(cost_[i] - rho) / std::max(1e-9, lambda_));
         v.crashed = crashed_[i];
         int len = v.crashed != 0 ? std::min(knots_, std::abs(v.crashed)) : knots_;
-        v.points.assign(traj_.begin() + static_cast<long>(i) * knots_, traj_.begin() + static_cast<long>(i) * knots_ + len);
+        v.points.assign(traj_.begin() + static_cast<long>(i) * knots_,
+                        traj_.begin() + static_cast<long>(i) * knots_ + len);
         out.push_back(std::move(v));
     }
     return out;
 }
 
-}
+}  // namespace mppi_controller

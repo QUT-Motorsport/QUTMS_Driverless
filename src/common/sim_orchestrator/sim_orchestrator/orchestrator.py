@@ -3,27 +3,29 @@
 ros2 run sim_orchestrator orchestrator, then open http://localhost:8090
 """
 import argparse
+from collections import deque
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+from pathlib import Path
 import signal
 import subprocess
 import sys
 import threading
 import time
-from collections import deque
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
+
+from ament_index_python.packages import PackageNotFoundError, get_package_prefix, get_package_share_path
 
 import rclpy
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.parameter_client import AsyncParameterClient
-from std_srvs.srv import Trigger
 
-from ament_index_python.packages import PackageNotFoundError, get_package_prefix, get_package_share_path
 from mppi_controller.msg import MppiStats
 from vehicle_dynamics_sim.msg import Perturb, VehicleState
+
+from std_srvs.srv import Trigger
 
 SAVE = Path.home() / ".ros" / "sim_orchestrator.json"
 LOG = Path.home() / ".ros" / "sim_orchestrator.log"
@@ -49,10 +51,26 @@ LIVE = {
 }
 
 STYLES = {
-    "normal": {"w_lateral": 0.5, "lat_accel": 11.0, "brake_decel": 10.0, "max_sideslip": 0.08,
-               "boundary_margin": 0.3, "margin_per_speed": 0.02, "latency": 0.03, "solve_budget": 0.02},
-    "racing": {"w_lateral": 0.0, "lat_accel": 13.5, "brake_decel": 11.0, "max_sideslip": 0.12,
-               "boundary_margin": 0.3, "margin_per_speed": 0.0, "latency": 0.05, "solve_budget": 0.03},
+    "normal": {
+        "w_lateral": 0.5,
+        "lat_accel": 11.0,
+        "brake_decel": 10.0,
+        "max_sideslip": 0.08,
+        "boundary_margin": 0.3,
+        "margin_per_speed": 0.02,
+        "latency": 0.03,
+        "solve_budget": 0.02,
+    },
+    "racing": {
+        "w_lateral": 0.0,
+        "lat_accel": 13.5,
+        "brake_decel": 11.0,
+        "max_sideslip": 0.12,
+        "boundary_margin": 0.3,
+        "margin_per_speed": 0.0,
+        "latency": 0.05,
+        "solve_budget": 0.03,
+    },
 }
 
 DEFAULTS = {
@@ -80,7 +98,19 @@ DEFAULTS = {
     "real_time_factor": 1.0,
     "auto_reset": True,
 }
-RESTART = ["track", "vehicle", "tyre_dir", "controller", "corridor", "corridor_centre", "compute", "foxglove", "lidar", "map", "map_seed"]
+RESTART = [
+    "track",
+    "vehicle",
+    "tyre_dir",
+    "controller",
+    "corridor",
+    "corridor_centre",
+    "compute",
+    "foxglove",
+    "lidar",
+    "map",
+    "map_seed",
+]
 
 
 def workspace():
@@ -143,8 +173,19 @@ class Orchestrator(Node):
         self.create_subscription(VehicleState, "vehicle_dynamics/state", self.on_state, 10)
 
     def reset_stats(self):
-        self.stats = {"speed": 0.0, "offset": 0.0, "max_offset": 0.0, "emergency": 0, "recovering": 0, "solve": deque(maxlen=60),
-                      "planned": 0.0, "updates": 0, "resets": 0, "last": 0.0, "mode": ""}
+        self.stats = {
+            "speed": 0.0,
+            "offset": 0.0,
+            "max_offset": 0.0,
+            "emergency": 0,
+            "recovering": 0,
+            "solve": deque(maxlen=60),
+            "planned": 0.0,
+            "updates": 0,
+            "resets": 0,
+            "last": 0.0,
+            "mode": "",
+        }
 
     def on_stats(self, m):
         with self.lock:
@@ -157,7 +198,15 @@ class Orchestrator(Node):
             s["planned"] = m.planned_speed
             s["updates"] += 1
             s["last"] = time.time()
-            s["mode"] = "emergency stop" if m.emergency else "recovering" if m.recovering else "fallback" if m.fallback else "driving"
+            s["mode"] = (
+                "emergency stop"
+                if m.emergency
+                else "recovering"
+                if m.recovering
+                else "fallback"
+                if m.fallback
+                else "driving"
+            )
 
     def on_state(self, m):
         with self.lock:

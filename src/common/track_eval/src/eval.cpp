@@ -55,7 +55,7 @@ int usage() {
     return 1;
 }
 
-}
+}  // namespace
 
 int main(int argc, char** argv) {
     std::string algo, track_name, mix = "all", vehicle, tyre_dir;
@@ -73,22 +73,33 @@ int main(int argc, char** argv) {
             for (const auto& [k, v] : te::drivers()) std::printf("  %-22s %s\n", k.c_str(), v.about.c_str());
             return 0;
         }
-        if (a == "--algo") algo = next();
-        else if (a == "--track") track_name = next();
-        else if (a == "--level") level = std::stod(next());
-        else if (a == "--mix") mix = next();
-        else if (a == "--plausibility") plausibility = std::stod(next());
-        else if (a == "--seed") seed = static_cast<unsigned>(std::stoul(next()));
-        else if (a == "--laps") o.laps = std::stoi(next());
-        else if (a == "--time-limit") o.time_limit = std::stod(next());
-        else if (a == "--vehicle") vehicle = next();
-        else if (a == "--tyre-dir") tyre_dir = next();
+        if (a == "--algo")
+            algo = next();
+        else if (a == "--track")
+            track_name = next();
+        else if (a == "--level")
+            level = std::stod(next());
+        else if (a == "--mix")
+            mix = next();
+        else if (a == "--plausibility")
+            plausibility = std::stod(next());
+        else if (a == "--seed")
+            seed = static_cast<unsigned>(std::stoul(next()));
+        else if (a == "--laps")
+            o.laps = std::stoi(next());
+        else if (a == "--time-limit")
+            o.time_limit = std::stod(next());
+        else if (a == "--vehicle")
+            vehicle = next();
+        else if (a == "--tyre-dir")
+            tyre_dir = next();
         else if (a == "--set") {
             std::string kv = next();
             auto eq = kv.find('=');
             if (eq == std::string::npos) return usage();
             ctx.settings[kv.substr(0, eq)] = std::stod(kv.substr(eq + 1));
-        } else return usage();
+        } else
+            return usage();
     }
     auto plus = algo.find('+');
     if (plus == std::string::npos || track_name.empty()) return usage();

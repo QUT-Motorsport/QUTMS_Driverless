@@ -80,7 +80,7 @@ YAML::Node find(const YAML::Node& n, const std::string& key) {
     return dot == std::string::npos ? next : find(next, key.substr(dot + 1));
 }
 
-}
+}  // namespace
 
 std::string vehicles_dir() {
     try {
@@ -149,4 +149,4 @@ void table(const YAML::Node& n, const std::string& key, std::vector<double>& xs,
     }
 }
 
-}
+}  // namespace vehicle_dynamics

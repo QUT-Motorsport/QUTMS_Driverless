@@ -2,6 +2,7 @@
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
+#include <omp.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -9,8 +10,6 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
-
-#include <omp.h>
 
 namespace vehicle_dynamics_sim::lidar {
 
@@ -29,8 +28,8 @@ int firing_group(int ch) { return ch < 32 ? 0 : ch < 48 ? 1 : ch < 64 ? 2 : 3; }
 // byte offsets
 constexpr size_t MSOP_PKT_CNT = 8, MSOP_DATA_TYPE = 16, MSOP_TS = 20, MSOP_LIDAR_MODE = 32, MSOP_TEMP = 38,
                  MSOP_BLOCKS = 42, BLOCK_LEN = 148;
-constexpr size_t DIFOP_RPM = 8, DIFOP_FOV = 32, DIFOP_SN = 292, DIFOP_RETURN = 300, DIFOP_VERT = 468,
-                 DIFOP_HORIZ = 756, DIFOP_QX = 1092, DIFOP_TAIL = 1246;
+constexpr size_t DIFOP_RPM = 8, DIFOP_FOV = 32, DIFOP_SN = 292, DIFOP_RETURN = 300, DIFOP_VERT = 468, DIFOP_HORIZ = 756,
+                 DIFOP_QX = 1092, DIFOP_TAIL = 1246;
 
 void put16(uint8_t* p, uint16_t v) { p[0] = v >> 8, p[1] = v & 0xFF; }
 void put32(uint8_t* p, uint32_t v) { p[0] = v >> 24, p[1] = (v >> 16) & 0xFF, p[2] = (v >> 8) & 0xFF, p[3] = v & 0xFF; }
@@ -90,7 +89,8 @@ BodyPose lerp(const BodyPose& a, const BodyPose& b, int64_t t) {
     f = std::clamp(f, 0.0, 1.0);
     auto mix = [f](double u, double v) { return u + f * (v - u); };
     double dyaw = std::remainder(b.yaw - a.yaw, 2 * M_PI);
-    return {t, mix(a.x, b.x), mix(a.y, b.y), mix(a.z, b.z), mix(a.roll, b.roll), mix(a.pitch, b.pitch), a.yaw + f * dyaw};
+    return {
+        t, mix(a.x, b.x), mix(a.y, b.y), mix(a.z, b.z), mix(a.roll, b.roll), mix(a.pitch, b.pitch), a.yaw + f * dyaw};
 }
 
 BodyPose interp(const std::vector<BodyPose>& v, int64_t t) {
@@ -100,7 +100,7 @@ BodyPose interp(const std::vector<BodyPose>& v, int64_t t) {
     return lerp(*(it - 1), *it, t);
 }
 
-}
+}  // namespace
 
 FairyLidar::FairyLidar(const Scene& scene, const FairyOptions& o) : scene_(scene), o_(o) {
     for (int ch = 0; ch < CHANNELS; ch++) {
@@ -158,7 +158,8 @@ void FairyLidar::difop(uint8_t* p) const {
 bool FairyLidar::render(const std::vector<BodyPose>& poses, int64_t column, uint8_t* pkt, uint64_t& points) const {
     const int64_t col_in_rev = column % COLUMNS_PER_REV, frame = column / COLUMNS_PER_REV;
     if (o_.blind_gap && frame % 10 == 0) {
-        int32_t az = static_cast<int32_t>(col_in_rev * 25), g0 = static_cast<int32_t>(std::lround(o_.gap_start_deg * 100));
+        int32_t az = static_cast<int32_t>(col_in_rev * 25),
+                g0 = static_cast<int32_t>(std::lround(o_.gap_start_deg * 100));
         if ((az - g0 + 36000) % 36000 < 2140) return false;
     }
     std::memset(pkt, 0, PKT_LEN);
@@ -205,7 +206,8 @@ bool FairyLidar::render(const std::vector<BodyPose>& poses, int64_t column, uint
         }
     }
 
-    static constexpr double SUB[5][3] = {{0, 0, 0.4}, {0.35, 0, 0.15}, {-0.35, 0, 0.15}, {0, 0.35, 0.15}, {0, -0.35, 0.15}};
+    static constexpr double SUB[5][3] = {
+        {0, 0, 0.4}, {0.35, 0, 0.15}, {-0.35, 0, 0.15}, {0, 0.35, 0.15}, {0, -0.35, 0.15}};
     for (int c = 0; c < COLUMNS_PER_PKT; c++) {
         const int64_t col = column + c;
         const int32_t az = static_cast<int32_t>((col % COLUMNS_PER_REV) * 25);
@@ -235,7 +237,8 @@ bool FairyLidar::render(const std::vector<BodyPose>& poses, int64_t column, uint
                 int n = 0;
                 int near_idx[16], nn = 0;
                 for (const auto& cd : cand)
-                    if (nn < 16 && v >= cd.el_lo && v <= cd.el_hi && std::abs(std::remainder(h - cd.az, 2 * M_PI)) <= cd.az_half)
+                    if (nn < 16 && v >= cd.el_lo && v <= cd.el_hi &&
+                        std::abs(std::remainder(h - cd.az, 2 * M_PI)) <= cd.az_half)
                         near_idx[nn++] = cd.idx;
                 Hit ground;
                 bool on_ground = scene_.cast_ground(o, R * d_l, o_.max_range + 5, ground) && ground.t > 0.1;
@@ -256,7 +259,8 @@ bool FairyLidar::render(const std::vector<BodyPose>& poses, int64_t column, uint
                 for (int i = 0; i < n;) {
                     double e = 0, et = 0, refl = 0;
                     int j = i;
-                    while (j < n && parts[j].t - parts[i].t < o_.pulse_merge) e += parts[j].e, et += parts[j].e * parts[j].t, refl += parts[j].w_rho_cos, j++;
+                    while (j < n && parts[j].t - parts[i].t < o_.pulse_merge)
+                        e += parts[j].e, et += parts[j].e * parts[j].t, refl += parts[j].w_rho_cos, j++;
                     if (e > best_e) best_e = e, best_t = et / e, best_refl = refl;
                     i = j;
                 }
@@ -334,7 +338,8 @@ void FairyLidar::run() {
             std::this_thread::sleep_for(std::chrono::microseconds(500));
             continue;
         }
-        int64_t t_a = static_cast<int64_t>(next * BLOCK_NS) - 3000000, t_b = static_cast<int64_t>((next + 4 * n) * BLOCK_NS) + 3000000;
+        int64_t t_a = static_cast<int64_t>(next * BLOCK_NS) - 3000000,
+                t_b = static_cast<int64_t>((next + 4 * n) * BLOCK_NS) + 3000000;
         {
             std::lock_guard<std::mutex> lock(mu_);
             snap.clear();
@@ -388,4 +393,4 @@ void FairyLidar::run() {
     }
 }
 
-}
+}  // namespace vehicle_dynamics_sim::lidar

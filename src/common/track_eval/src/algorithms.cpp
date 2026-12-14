@@ -121,29 +121,34 @@ class Mppi : public Driver {
     std::unique_ptr<mc::Controller> ctl_;
 };
 
-}
+}  // namespace
 
 std::map<std::string, Registered>& planners() {
     static std::map<std::string, Registered> r = {
-        {"centreline", {[](const Context&) { return std::make_unique<Centreline>(); },
-                        "midpoints of blue and nearest yellow, chained; fixed width"}},
-        {"corridor", {[](const Context&) { return std::make_unique<Corridor>(); },
-                      "colour free: traced through gates, edges from supported cone lines"}},
-        {"centreline_corridor", {[](const Context&) { return std::make_unique<CentrelineCorridor>(); },
-                                 "colour paired centreline, edges and recentring from the corridor fit"}},
-        {"oracle", {[](const Context& c) { return std::make_unique<Oracle>(c.truth); },
-                    "the real track, ignoring the map: the upper bound"}},
+        {"centreline",
+         {[](const Context&) { return std::make_unique<Centreline>(); },
+          "midpoints of blue and nearest yellow, chained; fixed width"}},
+        {"corridor",
+         {[](const Context&) { return std::make_unique<Corridor>(); },
+          "colour free: traced through gates, edges from supported cone lines"}},
+        {"centreline_corridor",
+         {[](const Context&) { return std::make_unique<CentrelineCorridor>(); },
+          "colour paired centreline, edges and recentring from the corridor fit"}},
+        {"oracle",
+         {[](const Context& c) { return std::make_unique<Oracle>(c.truth); },
+          "the real track, ignoring the map: the upper bound"}},
     };
     return r;
 }
 
 std::map<std::string, RegisteredDriver>& drivers() {
     static std::map<std::string, RegisteredDriver> r = {
-        {"pp", {[](const Context& c) { return std::make_unique<PurePursuit>(c); },
-                "regulated pure pursuit (pp_speed, pp_lateral_accel)"}},
+        {"pp",
+         {[](const Context& c) { return std::make_unique<PurePursuit>(c); },
+          "regulated pure pursuit (pp_speed, pp_lateral_accel)"}},
         {"mppi", {[](const Context& c) { return std::make_unique<Mppi>(c); }, "MPPI on the 15 dof model"}},
     };
     return r;
 }
 
-}
+}  // namespace track_eval

@@ -1,356 +1,357 @@
 {
-  "configById": {
-    "Plot!speed": {
-      "foxglovePanelTitle": "Speed: car vs MPPI plan",
-      "paths": [
-        {
-          "value": "/mppi/stats.speed",
-          "label": "car speed (m/s)",
-          "enabled": true,
-          "timestampMethod": "receiveTime",
-          "lineSize": 1.5,
-          "lineStyle": "solid",
-          "color": "#4e9cf5"
+    "configById": {
+        "Plot!speed": {
+            "foxglovePanelTitle": "Speed: car vs MPPI plan",
+            "paths": [
+                {
+                    "value": "/mppi/stats.speed",
+                    "label": "car speed (m/s)",
+                    "enabled": true,
+                    "timestampMethod": "receiveTime",
+                    "lineSize": 1.5,
+                    "lineStyle": "solid",
+                    "color": "#4e9cf5"
+                },
+                {
+                    "value": "/mppi/stats.planned_speed",
+                    "label": "planned speed, 0.3 s ahead (m/s)",
+                    "enabled": true,
+                    "timestampMethod": "receiveTime",
+                    "lineSize": 1.5,
+                    "lineStyle": "solid",
+                    "color": "#f5a142"
+                }
+            ],
+            "yAxisLabel": "speed (m/s)",
+            "xAxisLabel": "time (s)",
+            "showLegend": true,
+            "legendDisplay": "floating",
+            "floatingLegendPosition": "top-left",
+            "showPlotValuesInLegend": false,
+            "showXAxisLabels": true,
+            "showYAxisLabels": true,
+            "showYAxisGridLines": true,
+            "isSynced": true,
+            "xAxisVal": "timestamp",
+            "timeWindowMode": "sliding",
+            "followingViewWidth": 20
         },
-        {
-          "value": "/mppi/stats.planned_speed",
-          "label": "planned speed, 0.3 s ahead (m/s)",
-          "enabled": true,
-          "timestampMethod": "receiveTime",
-          "lineSize": 1.5,
-          "lineStyle": "solid",
-          "color": "#f5a142"
+        "Plot!lat": {
+            "foxglovePanelTitle": "Lateral response",
+            "paths": [
+                {
+                    "value": "/vehicle_dynamics/state.ay.@div(9.81)",
+                    "label": "lateral accel, + left (g)",
+                    "enabled": true,
+                    "timestampMethod": "receiveTime",
+                    "lineSize": 1.5,
+                    "lineStyle": "solid",
+                    "color": "#4e9cf5"
+                },
+                {
+                    "value": "/vehicle_dynamics/state.yaw_rate.@degrees",
+                    "label": "yaw rate, + left (deg/s)",
+                    "enabled": true,
+                    "timestampMethod": "receiveTime",
+                    "lineSize": 1.5,
+                    "lineStyle": "solid",
+                    "color": "#f5a142",
+                    "yAxisId": "secondary"
+                },
+                {
+                    "value": "/vehicle_dynamics/state.sideslip.@degrees",
+                    "label": "body sideslip (deg)",
+                    "enabled": true,
+                    "timestampMethod": "receiveTime",
+                    "lineSize": 1.5,
+                    "lineStyle": "solid",
+                    "color": "#7bd389",
+                    "yAxisId": "secondary"
+                }
+            ],
+            "yAxisLabel": "lateral accel (g)",
+            "xAxisLabel": "time (s)",
+            "showLegend": true,
+            "legendDisplay": "floating",
+            "floatingLegendPosition": "top-left",
+            "showPlotValuesInLegend": false,
+            "showXAxisLabels": true,
+            "showYAxisLabels": true,
+            "showYAxisGridLines": true,
+            "isSynced": true,
+            "xAxisVal": "timestamp",
+            "timeWindowMode": "sliding",
+            "followingViewWidth": 20,
+            "secondaryAxes": [
+                {
+                    "id": "secondary",
+                    "label": "yaw rate (deg/s), sideslip (deg)"
+                }
+            ]
+        },
+        "3D!chase6": {
+            "cameraState": {
+                "distance": 13,
+                "perspective": true,
+                "phi": 62,
+                "thetaOffset": 90,
+                "targetOffset": [
+                    0,
+                    0,
+                    0
+                ],
+                "target": [
+                    0,
+                    0,
+                    0
+                ],
+                "targetOrientation": [
+                    0,
+                    0,
+                    0,
+                    1
+                ],
+                "fovy": 50,
+                "near": 0.5,
+                "far": 5000
+            },
+            "followMode": "follow-pose",
+            "followTf": "base_footprint",
+            "scene": {
+                "enableStats": false
+            },
+            "transforms": {
+                "editable": false,
+                "showLabel": false,
+                "axisScale": 0,
+                "lineWidth": 0,
+                "lineColor": "#00000000",
+                "frame:track": {
+                    "visible": false
+                },
+                "frame:base_footprint": {
+                    "visible": false
+                },
+                "frame:body": {
+                    "visible": false
+                },
+                "frame:chassis": {
+                    "visible": false
+                },
+                "frame:velodyne": {
+                    "visible": false
+                }
+            },
+            "topics": {
+                "/vehicle_dynamics/markers": {
+                    "visible": true
+                },
+                "/vehicle_dynamics/track": {
+                    "visible": true,
+                    "namespaces": {
+                        "centreline": {
+                            "visible": false
+                        },
+                        "false_cones": {
+                            "visible": false
+                        }
+                    }
+                },
+                "/mppi/rollouts": {
+                    "visible": true
+                },
+                "/mppi/plan": {
+                    "visible": false
+                },
+                "/mppi/corridor": {
+                    "visible": true,
+                    "namespaces": {
+                        "centre": {
+                            "visible": false
+                        },
+                        "dropped_inside": {
+                            "visible": false
+                        },
+                        "ignored_outside": {
+                            "visible": false
+                        }
+                    }
+                }
+            },
+            "layers": {
+                "grid": {
+                    "visible": true,
+                    "layerId": "foxglove.Grid",
+                    "frameId": "track",
+                    "size": 200,
+                    "divisions": 200,
+                    "lineWidth": 0.5,
+                    "color": "#9480ed40",
+                    "position": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "rotation": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "order": 1
+                },
+                "car": {
+                    "visible": true,
+                    "layerId": "foxglove.Urdf",
+                    "sourceType": "topic",
+                    "topic": "/robot_description",
+                    "displayMode": "auto",
+                    "order": 2
+                }
+            },
+            "foxglovePanelTitle":
+                "MPPI: sampled futures (blue, brighter = more weight), crashing (red), culled early (grey), plan and ghost cars coloured by speed"
+        },
+        "3D!overview6": {
+            "cameraState": {
+                "distance": 95,
+                "perspective": true,
+                "phi": 1,
+                "thetaOffset": 0,
+                "targetOffset": [
+                    0,
+                    0,
+                    0
+                ],
+                "target": [
+                    0,
+                    0,
+                    0
+                ],
+                "targetOrientation": [
+                    0,
+                    0,
+                    0,
+                    1
+                ],
+                "fovy": 45,
+                "near": 0.5,
+                "far": 5000
+            },
+            "followMode": "follow-position",
+            "followTf": "base_footprint",
+            "scene": {
+                "enableStats": false
+            },
+            "transforms": {
+                "editable": false,
+                "showLabel": false,
+                "axisScale": 0,
+                "lineWidth": 0,
+                "lineColor": "#00000000",
+                "frame:track": {
+                    "visible": false
+                },
+                "frame:base_footprint": {
+                    "visible": false
+                },
+                "frame:body": {
+                    "visible": false
+                },
+                "frame:chassis": {
+                    "visible": false
+                },
+                "frame:velodyne": {
+                    "visible": false
+                }
+            },
+            "topics": {
+                "/vehicle_dynamics/markers": {
+                    "visible": true
+                },
+                "/vehicle_dynamics/track": {
+                    "visible": true,
+                    "namespaces": {
+                        "centreline": {
+                            "visible": false
+                        },
+                        "false_cones": {
+                            "visible": false
+                        }
+                    }
+                },
+                "/mppi/rollouts": {
+                    "visible": true
+                },
+                "/mppi/plan": {
+                    "visible": false
+                },
+                "/mppi/corridor": {
+                    "visible": true,
+                    "namespaces": {
+                        "centre": {
+                            "visible": false
+                        },
+                        "dropped_inside": {
+                            "visible": false
+                        },
+                        "ignored_outside": {
+                            "visible": false
+                        }
+                    }
+                }
+            },
+            "layers": {
+                "grid": {
+                    "visible": false,
+                    "layerId": "foxglove.Grid",
+                    "frameId": "track",
+                    "size": 200,
+                    "divisions": 200,
+                    "lineWidth": 0.5,
+                    "color": "#9480ed40",
+                    "position": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "rotation": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "order": 1
+                },
+                "car": {
+                    "visible": true,
+                    "layerId": "foxglove.Urdf",
+                    "sourceType": "topic",
+                    "topic": "/robot_description",
+                    "displayMode": "auto",
+                    "order": 2
+                }
+            },
+            "foxglovePanelTitle": "Track"
         }
-      ],
-      "yAxisLabel": "speed (m/s)",
-      "xAxisLabel": "time (s)",
-      "showLegend": true,
-      "legendDisplay": "floating",
-      "floatingLegendPosition": "top-left",
-      "showPlotValuesInLegend": false,
-      "showXAxisLabels": true,
-      "showYAxisLabels": true,
-      "showYAxisGridLines": true,
-      "isSynced": true,
-      "xAxisVal": "timestamp",
-      "timeWindowMode": "sliding",
-      "followingViewWidth": 20
     },
-    "Plot!lat": {
-      "foxglovePanelTitle": "Lateral response",
-      "paths": [
-        {
-          "value": "/vehicle_dynamics/state.ay.@div(9.81)",
-          "label": "lateral accel, + left (g)",
-          "enabled": true,
-          "timestampMethod": "receiveTime",
-          "lineSize": 1.5,
-          "lineStyle": "solid",
-          "color": "#4e9cf5"
-        },
-        {
-          "value": "/vehicle_dynamics/state.yaw_rate.@degrees",
-          "label": "yaw rate, + left (deg/s)",
-          "enabled": true,
-          "timestampMethod": "receiveTime",
-          "lineSize": 1.5,
-          "lineStyle": "solid",
-          "color": "#f5a142",
-          "yAxisId": "secondary"
-        },
-        {
-          "value": "/vehicle_dynamics/state.sideslip.@degrees",
-          "label": "body sideslip (deg)",
-          "enabled": true,
-          "timestampMethod": "receiveTime",
-          "lineSize": 1.5,
-          "lineStyle": "solid",
-          "color": "#7bd389",
-          "yAxisId": "secondary"
-        }
-      ],
-      "yAxisLabel": "lateral accel (g)",
-      "xAxisLabel": "time (s)",
-      "showLegend": true,
-      "legendDisplay": "floating",
-      "floatingLegendPosition": "top-left",
-      "showPlotValuesInLegend": false,
-      "showXAxisLabels": true,
-      "showYAxisLabels": true,
-      "showYAxisGridLines": true,
-      "isSynced": true,
-      "xAxisVal": "timestamp",
-      "timeWindowMode": "sliding",
-      "followingViewWidth": 20,
-      "secondaryAxes": [
-        {
-          "id": "secondary",
-          "label": "yaw rate (deg/s), sideslip (deg)"
-        }
-      ]
+    "globalVariables": {},
+    "userNodes": {},
+    "playbackConfig": {
+        "speed": 1
     },
-    "3D!chase6": {
-      "cameraState": {
-        "distance": 13,
-        "perspective": true,
-        "phi": 62,
-        "thetaOffset": 90,
-        "targetOffset": [
-          0,
-          0,
-          0
-        ],
-        "target": [
-          0,
-          0,
-          0
-        ],
-        "targetOrientation": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "fovy": 50,
-        "near": 0.5,
-        "far": 5000
-      },
-      "followMode": "follow-pose",
-      "followTf": "base_footprint",
-      "scene": {
-        "enableStats": false
-      },
-      "transforms": {
-        "editable": false,
-        "showLabel": false,
-        "axisScale": 0,
-        "lineWidth": 0,
-        "lineColor": "#00000000",
-        "frame:track": {
-          "visible": false
-        },
-        "frame:base_footprint": {
-          "visible": false
-        },
-        "frame:body": {
-          "visible": false
-        },
-        "frame:chassis": {
-          "visible": false
-        },
-        "frame:velodyne": {
-          "visible": false
-        }
-      },
-      "topics": {
-        "/vehicle_dynamics/markers": {
-          "visible": true
-        },
-        "/vehicle_dynamics/track": {
-          "visible": true,
-          "namespaces": {
-            "centreline": {
-              "visible": false
+    "layout": {
+        "direction": "row",
+        "first": "3D!chase6",
+        "second": {
+            "direction": "column",
+            "first": "3D!overview6",
+            "second": {
+                "direction": "column",
+                "first": "Plot!speed",
+                "second": "Plot!lat",
+                "splitPercentage": 50
             },
-            "false_cones": {
-              "visible": false
-            }
-          }
+            "splitPercentage": 50
         },
-        "/mppi/rollouts": {
-          "visible": true
-        },
-        "/mppi/plan": {
-          "visible": false
-        },
-        "/mppi/corridor": {
-          "visible": true,
-          "namespaces": {
-            "centre": {
-              "visible": false
-            },
-            "dropped_inside": {
-              "visible": false
-            },
-            "ignored_outside": {
-              "visible": false
-            }
-          }
-        }
-      },
-      "layers": {
-        "grid": {
-          "visible": true,
-          "layerId": "foxglove.Grid",
-          "frameId": "track",
-          "size": 200,
-          "divisions": 200,
-          "lineWidth": 0.5,
-          "color": "#9480ed40",
-          "position": [
-            0,
-            0,
-            0
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "order": 1
-        },
-        "car": {
-          "visible": true,
-          "layerId": "foxglove.Urdf",
-          "sourceType": "topic",
-          "topic": "/robot_description",
-          "displayMode": "auto",
-          "order": 2
-        }
-      },
-      "foxglovePanelTitle": "MPPI: sampled futures (blue, brighter = more weight), crashing (red), culled early (grey), plan and ghost cars coloured by speed"
-    },
-    "3D!overview6": {
-      "cameraState": {
-        "distance": 95,
-        "perspective": true,
-        "phi": 1,
-        "thetaOffset": 0,
-        "targetOffset": [
-          0,
-          0,
-          0
-        ],
-        "target": [
-          0,
-          0,
-          0
-        ],
-        "targetOrientation": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "fovy": 45,
-        "near": 0.5,
-        "far": 5000
-      },
-      "followMode": "follow-position",
-      "followTf": "base_footprint",
-      "scene": {
-        "enableStats": false
-      },
-      "transforms": {
-        "editable": false,
-        "showLabel": false,
-        "axisScale": 0,
-        "lineWidth": 0,
-        "lineColor": "#00000000",
-        "frame:track": {
-          "visible": false
-        },
-        "frame:base_footprint": {
-          "visible": false
-        },
-        "frame:body": {
-          "visible": false
-        },
-        "frame:chassis": {
-          "visible": false
-        },
-        "frame:velodyne": {
-          "visible": false
-        }
-      },
-      "topics": {
-        "/vehicle_dynamics/markers": {
-          "visible": true
-        },
-        "/vehicle_dynamics/track": {
-          "visible": true,
-          "namespaces": {
-            "centreline": {
-              "visible": false
-            },
-            "false_cones": {
-              "visible": false
-            }
-          }
-        },
-        "/mppi/rollouts": {
-          "visible": true
-        },
-        "/mppi/plan": {
-          "visible": false
-        },
-        "/mppi/corridor": {
-          "visible": true,
-          "namespaces": {
-            "centre": {
-              "visible": false
-            },
-            "dropped_inside": {
-              "visible": false
-            },
-            "ignored_outside": {
-              "visible": false
-            }
-          }
-        }
-      },
-      "layers": {
-        "grid": {
-          "visible": false,
-          "layerId": "foxglove.Grid",
-          "frameId": "track",
-          "size": 200,
-          "divisions": 200,
-          "lineWidth": 0.5,
-          "color": "#9480ed40",
-          "position": [
-            0,
-            0,
-            0
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "order": 1
-        },
-        "car": {
-          "visible": true,
-          "layerId": "foxglove.Urdf",
-          "sourceType": "topic",
-          "topic": "/robot_description",
-          "displayMode": "auto",
-          "order": 2
-        }
-      },
-      "foxglovePanelTitle": "Track"
+        "splitPercentage": 72
     }
-  },
-  "globalVariables": {},
-  "userNodes": {},
-  "playbackConfig": {
-    "speed": 1
-  },
-  "layout": {
-    "direction": "row",
-    "first": "3D!chase6",
-    "second": {
-      "direction": "column",
-      "first": "3D!overview6",
-      "second": {
-        "direction": "column",
-        "first": "Plot!speed",
-        "second": "Plot!lat",
-        "splitPercentage": 50
-      },
-      "splitPercentage": 50
-    },
-    "splitPercentage": 72
-  }
 }

@@ -1,353 +1,354 @@
 {
-  "configById": {
-    "Plot!speed": {
-      "foxglovePanelTitle": "Speed: car vs MPPI plan",
-      "paths": [
-        {
-          "value": "/mppi/stats.speed",
-          "label": "car speed (m/s)",
-          "enabled": true,
-          "timestampMethod": "receiveTime",
-          "lineSize": 1.5,
-          "lineStyle": "solid",
-          "color": "#4e9cf5"
+    "configById": {
+        "Plot!speed": {
+            "foxglovePanelTitle": "Speed: car vs MPPI plan",
+            "paths": [
+                {
+                    "value": "/mppi/stats.speed",
+                    "label": "car speed (m/s)",
+                    "enabled": true,
+                    "timestampMethod": "receiveTime",
+                    "lineSize": 1.5,
+                    "lineStyle": "solid",
+                    "color": "#4e9cf5"
+                },
+                {
+                    "value": "/mppi/stats.planned_speed",
+                    "label": "planned speed, 0.3 s ahead (m/s)",
+                    "enabled": true,
+                    "timestampMethod": "receiveTime",
+                    "lineSize": 1.5,
+                    "lineStyle": "solid",
+                    "color": "#f5a142"
+                }
+            ],
+            "yAxisLabel": "speed (m/s)",
+            "xAxisLabel": "time (s)",
+            "showLegend": true,
+            "legendDisplay": "floating",
+            "floatingLegendPosition": "top-left",
+            "showPlotValuesInLegend": false,
+            "showXAxisLabels": true,
+            "showYAxisLabels": true,
+            "showYAxisGridLines": true,
+            "isSynced": true,
+            "xAxisVal": "timestamp",
+            "timeWindowMode": "sliding",
+            "followingViewWidth": 20
         },
-        {
-          "value": "/mppi/stats.planned_speed",
-          "label": "planned speed, 0.3 s ahead (m/s)",
-          "enabled": true,
-          "timestampMethod": "receiveTime",
-          "lineSize": 1.5,
-          "lineStyle": "solid",
-          "color": "#f5a142"
+        "Plot!offset": {
+            "foxglovePanelTitle": "Offset from centreline (car centre may reach +-0.63 m)",
+            "paths": [
+                {
+                    "value": "/mppi/stats.lateral_offset",
+                    "label": "offset (m)",
+                    "enabled": true,
+                    "timestampMethod": "receiveTime",
+                    "lineSize": 1.5,
+                    "lineStyle": "solid",
+                    "color": "#4e9cf5"
+                }
+            ],
+            "yAxisLabel": "offset, + left (m)",
+            "xAxisLabel": "time (s)",
+            "showLegend": true,
+            "legendDisplay": "floating",
+            "floatingLegendPosition": "top-left",
+            "showPlotValuesInLegend": false,
+            "showXAxisLabels": true,
+            "showYAxisLabels": true,
+            "showYAxisGridLines": true,
+            "isSynced": true,
+            "xAxisVal": "timestamp",
+            "timeWindowMode": "sliding",
+            "followingViewWidth": 20
+        },
+        "Plot!lat": {
+            "foxglovePanelTitle": "Lateral response",
+            "paths": [
+                {
+                    "value": "/vehicle_dynamics/state.ay.@div(9.81)",
+                    "label": "lateral accel, + left (g)",
+                    "enabled": true,
+                    "timestampMethod": "receiveTime",
+                    "lineSize": 1.5,
+                    "lineStyle": "solid",
+                    "color": "#4e9cf5"
+                },
+                {
+                    "value": "/vehicle_dynamics/state.yaw_rate.@degrees",
+                    "label": "yaw rate, + left (deg/s)",
+                    "enabled": true,
+                    "timestampMethod": "receiveTime",
+                    "lineSize": 1.5,
+                    "lineStyle": "solid",
+                    "color": "#f5a142",
+                    "yAxisId": "secondary"
+                },
+                {
+                    "value": "/vehicle_dynamics/state.sideslip.@degrees",
+                    "label": "body sideslip (deg)",
+                    "enabled": true,
+                    "timestampMethod": "receiveTime",
+                    "lineSize": 1.5,
+                    "lineStyle": "solid",
+                    "color": "#7bd389",
+                    "yAxisId": "secondary"
+                }
+            ],
+            "yAxisLabel": "lateral accel (g)",
+            "xAxisLabel": "time (s)",
+            "showLegend": true,
+            "legendDisplay": "floating",
+            "floatingLegendPosition": "top-left",
+            "showPlotValuesInLegend": false,
+            "showXAxisLabels": true,
+            "showYAxisLabels": true,
+            "showYAxisGridLines": true,
+            "isSynced": true,
+            "xAxisVal": "timestamp",
+            "timeWindowMode": "sliding",
+            "followingViewWidth": 20,
+            "secondaryAxes": [
+                {
+                    "id": "secondary",
+                    "label": "yaw rate (deg/s), sideslip (deg)"
+                }
+            ]
+        },
+        "Plot!solve": {
+            "foxglovePanelTitle": "Solve time per update (budget 50 ms at 20 Hz)",
+            "paths": [
+                {
+                    "value": "/mppi/stats.solve_time.@mul(1000)",
+                    "label": "solve time (ms)",
+                    "enabled": true,
+                    "timestampMethod": "receiveTime",
+                    "lineSize": 1.5,
+                    "lineStyle": "solid",
+                    "color": "#4e9cf5"
+                }
+            ],
+            "yAxisLabel": "solve time (ms)",
+            "xAxisLabel": "time (s)",
+            "showLegend": true,
+            "legendDisplay": "floating",
+            "floatingLegendPosition": "top-left",
+            "showPlotValuesInLegend": false,
+            "showXAxisLabels": true,
+            "showYAxisLabels": true,
+            "showYAxisGridLines": true,
+            "isSynced": true,
+            "xAxisVal": "timestamp",
+            "timeWindowMode": "sliding",
+            "followingViewWidth": 20
+        },
+        "Plot!samples": {
+            "foxglovePanelTitle": "Samples of 256 (left axis) and safety modes (right axis, 1 = on)",
+            "paths": [
+                {
+                    "value": "/mppi/stats.crashed",
+                    "label": "left the track in rollout",
+                    "enabled": true,
+                    "timestampMethod": "receiveTime",
+                    "lineSize": 1.5,
+                    "lineStyle": "solid",
+                    "color": "#e8545a"
+                },
+                {
+                    "value": "/mppi/stats.effective_samples",
+                    "label": "effective samples",
+                    "enabled": true,
+                    "timestampMethod": "receiveTime",
+                    "lineSize": 1.5,
+                    "lineStyle": "solid",
+                    "color": "#5cc46a"
+                },
+                {
+                    "value": "/mppi/stats.recovering",
+                    "label": "recovering: drifting, braking",
+                    "enabled": true,
+                    "timestampMethod": "receiveTime",
+                    "lineSize": 2,
+                    "lineStyle": "solid",
+                    "color": "#f5a142",
+                    "yAxisId": "secondary"
+                },
+                {
+                    "value": "/mppi/stats.emergency",
+                    "label": "emergency stop: full brake",
+                    "enabled": true,
+                    "timestampMethod": "receiveTime",
+                    "lineSize": 2.5,
+                    "lineStyle": "solid",
+                    "color": "#c43cf0",
+                    "yAxisId": "secondary"
+                }
+            ],
+            "yAxisLabel": "samples",
+            "xAxisLabel": "time (s)",
+            "showLegend": true,
+            "legendDisplay": "floating",
+            "floatingLegendPosition": "top-left",
+            "showPlotValuesInLegend": false,
+            "showXAxisLabels": true,
+            "showYAxisLabels": true,
+            "showYAxisGridLines": true,
+            "isSynced": true,
+            "xAxisVal": "timestamp",
+            "timeWindowMode": "sliding",
+            "followingViewWidth": 20,
+            "secondaryAxes": [
+                {
+                    "id": "secondary",
+                    "label": "mode (0 off, 1 on)"
+                }
+            ]
+        },
+        "Plot!steer": {
+            "foxglovePanelTitle": "Steering wheel command (+ right)",
+            "paths": [
+                {
+                    "value": "/mppi/stats.steering_angle",
+                    "label": "MPPI command (deg)",
+                    "enabled": true,
+                    "timestampMethod": "receiveTime",
+                    "lineSize": 1.5,
+                    "lineStyle": "solid",
+                    "color": "#f5a142"
+                }
+            ],
+            "yAxisLabel": "steering wheel angle (deg)",
+            "xAxisLabel": "time (s)",
+            "showLegend": true,
+            "legendDisplay": "floating",
+            "floatingLegendPosition": "top-left",
+            "showPlotValuesInLegend": false,
+            "showXAxisLabels": true,
+            "showYAxisLabels": true,
+            "showYAxisGridLines": true,
+            "isSynced": true,
+            "xAxisVal": "timestamp",
+            "timeWindowMode": "sliding",
+            "followingViewWidth": 20
+        },
+        "3D!track": {
+            "cameraState": {
+                "distance": 38,
+                "perspective": true,
+                "phi": 25,
+                "thetaOffset": 180,
+                "targetOffset": [
+                    0,
+                    0,
+                    0
+                ],
+                "target": [
+                    0,
+                    0,
+                    0
+                ],
+                "targetOrientation": [
+                    0,
+                    0,
+                    0,
+                    1
+                ],
+                "fovy": 45,
+                "near": 0.5,
+                "far": 5000
+            },
+            "followMode": "follow-pose",
+            "followTf": "base_footprint",
+            "scene": {
+                "enableStats": false
+            },
+            "transforms": {
+                "editable": false,
+                "showLabel": false,
+                "axisScale": 0.5
+            },
+            "topics": {
+                "/vehicle_dynamics/markers": {
+                    "visible": true
+                },
+                "/vehicle_dynamics/track": {
+                    "visible": true
+                },
+                "/mppi/rollouts": {
+                    "visible": true
+                },
+                "/mppi/plan": {
+                    "visible": false
+                },
+                "/mppi/corridor": {
+                    "visible": true
+                }
+            },
+            "layers": {
+                "grid": {
+                    "visible": true,
+                    "layerId": "foxglove.Grid",
+                    "frameId": "track",
+                    "size": 200,
+                    "divisions": 200,
+                    "lineWidth": 0.5,
+                    "color": "#9480ed40",
+                    "position": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "rotation": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "order": 1
+                },
+                "car": {
+                    "visible": true,
+                    "layerId": "foxglove.Urdf",
+                    "sourceType": "topic",
+                    "topic": "/robot_description",
+                    "displayMode": "auto",
+                    "order": 2
+                }
+            },
+            "foxglovePanelTitle":
+                "Car on track: corridor edges (white), dropped cones (red), false map cones (magenta), MPPI samples and plan"
         }
-      ],
-      "yAxisLabel": "speed (m/s)",
-      "xAxisLabel": "time (s)",
-      "showLegend": true,
-      "legendDisplay": "floating",
-      "floatingLegendPosition": "top-left",
-      "showPlotValuesInLegend": false,
-      "showXAxisLabels": true,
-      "showYAxisLabels": true,
-      "showYAxisGridLines": true,
-      "isSynced": true,
-      "xAxisVal": "timestamp",
-      "timeWindowMode": "sliding",
-      "followingViewWidth": 20
     },
-    "Plot!offset": {
-      "foxglovePanelTitle": "Offset from centreline (car centre may reach +-0.63 m)",
-      "paths": [
-        {
-          "value": "/mppi/stats.lateral_offset",
-          "label": "offset (m)",
-          "enabled": true,
-          "timestampMethod": "receiveTime",
-          "lineSize": 1.5,
-          "lineStyle": "solid",
-          "color": "#4e9cf5"
-        }
-      ],
-      "yAxisLabel": "offset, + left (m)",
-      "xAxisLabel": "time (s)",
-      "showLegend": true,
-      "legendDisplay": "floating",
-      "floatingLegendPosition": "top-left",
-      "showPlotValuesInLegend": false,
-      "showXAxisLabels": true,
-      "showYAxisLabels": true,
-      "showYAxisGridLines": true,
-      "isSynced": true,
-      "xAxisVal": "timestamp",
-      "timeWindowMode": "sliding",
-      "followingViewWidth": 20
-    },
-    "Plot!lat": {
-      "foxglovePanelTitle": "Lateral response",
-      "paths": [
-        {
-          "value": "/vehicle_dynamics/state.ay.@div(9.81)",
-          "label": "lateral accel, + left (g)",
-          "enabled": true,
-          "timestampMethod": "receiveTime",
-          "lineSize": 1.5,
-          "lineStyle": "solid",
-          "color": "#4e9cf5"
-        },
-        {
-          "value": "/vehicle_dynamics/state.yaw_rate.@degrees",
-          "label": "yaw rate, + left (deg/s)",
-          "enabled": true,
-          "timestampMethod": "receiveTime",
-          "lineSize": 1.5,
-          "lineStyle": "solid",
-          "color": "#f5a142",
-          "yAxisId": "secondary"
-        },
-        {
-          "value": "/vehicle_dynamics/state.sideslip.@degrees",
-          "label": "body sideslip (deg)",
-          "enabled": true,
-          "timestampMethod": "receiveTime",
-          "lineSize": 1.5,
-          "lineStyle": "solid",
-          "color": "#7bd389",
-          "yAxisId": "secondary"
-        }
-      ],
-      "yAxisLabel": "lateral accel (g)",
-      "xAxisLabel": "time (s)",
-      "showLegend": true,
-      "legendDisplay": "floating",
-      "floatingLegendPosition": "top-left",
-      "showPlotValuesInLegend": false,
-      "showXAxisLabels": true,
-      "showYAxisLabels": true,
-      "showYAxisGridLines": true,
-      "isSynced": true,
-      "xAxisVal": "timestamp",
-      "timeWindowMode": "sliding",
-      "followingViewWidth": 20,
-      "secondaryAxes": [
-        {
-          "id": "secondary",
-          "label": "yaw rate (deg/s), sideslip (deg)"
-        }
-      ]
-    },
-    "Plot!solve": {
-      "foxglovePanelTitle": "Solve time per update (budget 50 ms at 20 Hz)",
-      "paths": [
-        {
-          "value": "/mppi/stats.solve_time.@mul(1000)",
-          "label": "solve time (ms)",
-          "enabled": true,
-          "timestampMethod": "receiveTime",
-          "lineSize": 1.5,
-          "lineStyle": "solid",
-          "color": "#4e9cf5"
-        }
-      ],
-      "yAxisLabel": "solve time (ms)",
-      "xAxisLabel": "time (s)",
-      "showLegend": true,
-      "legendDisplay": "floating",
-      "floatingLegendPosition": "top-left",
-      "showPlotValuesInLegend": false,
-      "showXAxisLabels": true,
-      "showYAxisLabels": true,
-      "showYAxisGridLines": true,
-      "isSynced": true,
-      "xAxisVal": "timestamp",
-      "timeWindowMode": "sliding",
-      "followingViewWidth": 20
-    },
-    "Plot!samples": {
-      "foxglovePanelTitle": "Samples of 256 (left axis) and safety modes (right axis, 1 = on)",
-      "paths": [
-        {
-          "value": "/mppi/stats.crashed",
-          "label": "left the track in rollout",
-          "enabled": true,
-          "timestampMethod": "receiveTime",
-          "lineSize": 1.5,
-          "lineStyle": "solid",
-          "color": "#e8545a"
-        },
-        {
-          "value": "/mppi/stats.effective_samples",
-          "label": "effective samples",
-          "enabled": true,
-          "timestampMethod": "receiveTime",
-          "lineSize": 1.5,
-          "lineStyle": "solid",
-          "color": "#5cc46a"
-        },
-        {
-          "value": "/mppi/stats.recovering",
-          "label": "recovering: drifting, braking",
-          "enabled": true,
-          "timestampMethod": "receiveTime",
-          "lineSize": 2,
-          "lineStyle": "solid",
-          "color": "#f5a142",
-          "yAxisId": "secondary"
-        },
-        {
-          "value": "/mppi/stats.emergency",
-          "label": "emergency stop: full brake",
-          "enabled": true,
-          "timestampMethod": "receiveTime",
-          "lineSize": 2.5,
-          "lineStyle": "solid",
-          "color": "#c43cf0",
-          "yAxisId": "secondary"
-        }
-      ],
-      "yAxisLabel": "samples",
-      "xAxisLabel": "time (s)",
-      "showLegend": true,
-      "legendDisplay": "floating",
-      "floatingLegendPosition": "top-left",
-      "showPlotValuesInLegend": false,
-      "showXAxisLabels": true,
-      "showYAxisLabels": true,
-      "showYAxisGridLines": true,
-      "isSynced": true,
-      "xAxisVal": "timestamp",
-      "timeWindowMode": "sliding",
-      "followingViewWidth": 20,
-      "secondaryAxes": [
-        {
-          "id": "secondary",
-          "label": "mode (0 off, 1 on)"
-        }
-      ]
-    },
-    "Plot!steer": {
-      "foxglovePanelTitle": "Steering wheel command (+ right)",
-      "paths": [
-        {
-          "value": "/mppi/stats.steering_angle",
-          "label": "MPPI command (deg)",
-          "enabled": true,
-          "timestampMethod": "receiveTime",
-          "lineSize": 1.5,
-          "lineStyle": "solid",
-          "color": "#f5a142"
-        }
-      ],
-      "yAxisLabel": "steering wheel angle (deg)",
-      "xAxisLabel": "time (s)",
-      "showLegend": true,
-      "legendDisplay": "floating",
-      "floatingLegendPosition": "top-left",
-      "showPlotValuesInLegend": false,
-      "showXAxisLabels": true,
-      "showYAxisLabels": true,
-      "showYAxisGridLines": true,
-      "isSynced": true,
-      "xAxisVal": "timestamp",
-      "timeWindowMode": "sliding",
-      "followingViewWidth": 20
-    },
-    "3D!track": {
-      "cameraState": {
-        "distance": 38,
-        "perspective": true,
-        "phi": 25,
-        "thetaOffset": 180,
-        "targetOffset": [
-          0,
-          0,
-          0
-        ],
-        "target": [
-          0,
-          0,
-          0
-        ],
-        "targetOrientation": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "fovy": 45,
-        "near": 0.5,
-        "far": 5000
-      },
-      "followMode": "follow-pose",
-      "followTf": "base_footprint",
-      "scene": {
-        "enableStats": false
-      },
-      "transforms": {
-        "editable": false,
-        "showLabel": false,
-        "axisScale": 0.5
-      },
-      "topics": {
-        "/vehicle_dynamics/markers": {
-          "visible": true
-        },
-        "/vehicle_dynamics/track": {
-          "visible": true
-        },
-        "/mppi/rollouts": {
-          "visible": true
-        },
-        "/mppi/plan": {
-          "visible": false
-        },
-        "/mppi/corridor": {
-          "visible": true
-        }
-      },
-      "layers": {
-        "grid": {
-          "visible": true,
-          "layerId": "foxglove.Grid",
-          "frameId": "track",
-          "size": 200,
-          "divisions": 200,
-          "lineWidth": 0.5,
-          "color": "#9480ed40",
-          "position": [
-            0,
-            0,
-            0
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "order": 1
-        },
-        "car": {
-          "visible": true,
-          "layerId": "foxglove.Urdf",
-          "sourceType": "topic",
-          "topic": "/robot_description",
-          "displayMode": "auto",
-          "order": 2
-        }
-      },
-      "foxglovePanelTitle": "Car on track: corridor edges (white), dropped cones (red), false map cones (magenta), MPPI samples and plan"
-    }
-  },
-  "layout": {
-    "direction": "row",
-    "first": "3D!track",
-    "second": {
-      "direction": "column",
-      "first": {
-        "direction": "column",
-        "first": "Plot!speed",
-        "second": "Plot!offset"
-      },
-      "second": {
-        "direction": "column",
-        "first": {
-          "direction": "column",
-          "first": "Plot!lat",
-          "second": "Plot!steer"
-        },
+    "layout": {
+        "direction": "row",
+        "first": "3D!track",
         "second": {
-          "direction": "column",
-          "first": "Plot!solve",
-          "second": "Plot!samples"
+            "direction": "column",
+            "first": {
+                "direction": "column",
+                "first": "Plot!speed",
+                "second": "Plot!offset"
+            },
+            "second": {
+                "direction": "column",
+                "first": {
+                    "direction": "column",
+                    "first": "Plot!lat",
+                    "second": "Plot!steer"
+                },
+                "second": {
+                    "direction": "column",
+                    "first": "Plot!solve",
+                    "second": "Plot!samples"
+                },
+                "splitPercentage": 50
+            },
+            "splitPercentage": 34
         },
-        "splitPercentage": 50
-      },
-      "splitPercentage": 34
+        "splitPercentage": 58
     },
-    "splitPercentage": 58
-  },
-  "globalVariables": {},
-  "playbackConfig": {
-    "speed": 1
-  }
+    "globalVariables": {},
+    "playbackConfig": {
+        "speed": 1
+    }
 }

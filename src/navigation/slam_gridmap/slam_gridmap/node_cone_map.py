@@ -1,13 +1,14 @@
 """cone map from the lidar detections and INS odometry"""
-import math
 from collections import deque
+import math
 
 import numpy as np
+from tf2_ros import Buffer, TransformBroadcaster, TransformListener
+
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from rclpy.time import Time
-from tf2_ros import Buffer, TransformBroadcaster, TransformListener
 
 from driverless_msgs.msg import Cone, ConeDetectionStamped, ConeWithCovariance
 from geometry_msgs.msg import Point, PoseWithCovarianceStamped, TransformStamped
@@ -48,7 +49,9 @@ class ConeMap(Node):
         self.tf = Buffer()
         self.listener = TransformListener(self.tf, self)
         self.br = TransformBroadcaster(self)
-        self.create_subscription(ConeDetectionStamped, "lidar/cone_detection", self.on_detection, qos_profile_sensor_data)
+        self.create_subscription(
+            ConeDetectionStamped, "lidar/cone_detection", self.on_detection, qos_profile_sensor_data
+        )
         self.create_subscription(Odometry, "imu/odometry", self.on_ins, qos_profile_sensor_data)
         self.pub = self.create_publisher(ConeDetectionStamped, "slam/cone_map", 1)
         self.pub_all = self.create_publisher(ConeDetectionStamped, "slam/cone_map_unconfirmed", 1)
@@ -79,10 +82,15 @@ class ConeMap(Node):
                     return
                 self.waiting.popleft()
                 self.skipped += 1
-                self.get_logger().warn(f"frame left out, no pose for it after {age:.1f} s ({self.skipped} so far): {e}", throttle_duration_sec=2.0)
+                self.get_logger().warn(
+                    f"frame left out, no pose for it after {age:.1f} s ({self.skipped} so far): {e}",
+                    throttle_duration_sec=2.0,
+                )
                 continue
             self.waiting.popleft()
-            self.waited = max(self.waited, (self.get_clock().now() - Time.from_msg(msg.header.stamp)).nanoseconds * 1e-9)
+            self.waited = max(
+                self.waited, (self.get_clock().now() - Time.from_msg(msg.header.stamp)).nanoseconds * 1e-9
+            )
             self.use(msg, lidar, car)
 
     def use(self, msg, lidar, car):

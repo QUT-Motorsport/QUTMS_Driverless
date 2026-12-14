@@ -1,15 +1,15 @@
 // moves each lidar point to where it was at the cloud's stamp
+#include <tf2_ros/buffer.h>
+#include <tf2_ros/transform_listener.h>
+
 #include <Eigen/Geometry>
+#include <algorithm>
+#include <cmath>
 #include <rclcpp/rclcpp.hpp>
 #include <rclcpp_components/register_node_macro.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
 #include <sensor_msgs/point_cloud2_iterator.hpp>
 #include <tf2_eigen/tf2_eigen.hpp>
-#include <tf2_ros/buffer.h>
-#include <tf2_ros/transform_listener.h>
-
-#include <algorithm>
-#include <cmath>
 #include <vector>
 
 namespace lidar_deskew {
@@ -32,7 +32,8 @@ class Deskew : public rclcpp::Node {
 
    private:
     Eigen::Isometry3d lookup(const std::string& to, const std::string& from, double t) {
-        auto ts = tf_->lookupTransform(to, from, tf2::TimePoint(std::chrono::nanoseconds(static_cast<int64_t>(t * 1e9))));
+        auto ts =
+            tf_->lookupTransform(to, from, tf2::TimePoint(std::chrono::nanoseconds(static_cast<int64_t>(t * 1e9))));
         return tf2::transformToEigen(ts);
     }
 
@@ -134,6 +135,6 @@ class Deskew : public rclcpp::Node {
     rclcpp::Subscription<PointCloud2>::SharedPtr sub_;
 };
 
-}
+}  // namespace lidar_deskew
 
 RCLCPP_COMPONENTS_REGISTER_NODE(lidar_deskew::Deskew)

@@ -6,12 +6,10 @@ import math
 
 import numpy as np
 
-
 NS = 5
 
 
 class InsModel:
-
     def __init__(self, pos_sigma, pos_tau, hdg_sigma, hdg_tau):
         self.pos_sigma, self.pos_tau, self.hdg_sigma, self.hdg_tau = pos_sigma, pos_tau, hdg_sigma, hdg_tau
 
@@ -51,7 +49,15 @@ class ConeMapCore:
 
         # INS x, y, heading, time offset, detection offset, cones
         self.x = np.zeros(NS)
-        self.P = np.diag([self.ins.pos_sigma**2, self.ins.pos_sigma**2, self.ins.hdg_sigma**2, self.lag_sigma**2, self.short_sigma**2])
+        self.P = np.diag(
+            [
+                self.ins.pos_sigma**2,
+                self.ins.pos_sigma**2,
+                self.ins.hdg_sigma**2,
+                self.lag_sigma**2,
+                self.short_sigma**2,
+            ]
+        )
         self.neighbourhood = 8.0  # m
         self.car_map = None
         self.vel = np.zeros(3)
@@ -71,7 +77,11 @@ class ConeMapCore:
         turn = eth + self.vel[2] * lag
         c, s = math.cos(turn), math.sin(turn)
         dx, dy = x - car[0], y - car[1]
-        return car[0] + self.vel[0] * lag - ex + c * dx - s * dy, car[1] + self.vel[1] * lag - ey + s * dx + c * dy, h + turn
+        return (
+            car[0] + self.vel[0] * lag - ex + c * dx - s * dy,
+            car[1] + self.vel[1] * lag - ey + s * dx + c * dy,
+            h + turn,
+        )
 
     def correction(self, car):
         """odom to map as x, y, turn"""
@@ -185,7 +195,11 @@ class ConeMapCore:
             self.P -= K @ S @ K.T
             self.P = 0.5 * (self.P + self.P.T)
             seen[match[used]] = True
-            gain = np.where((r[used] >= self.view_min) & (r[used] < self.view_max), np.log(np.maximum(self.p_detect(r[used]), 0.5) / self.p_false), 1.0)
+            gain = np.where(
+                (r[used] >= self.view_min) & (r[used] < self.view_max),
+                np.log(np.maximum(self.p_detect(r[used]), 0.5) / self.p_false),
+                1.0,
+            )
             np.add.at(self.logodds, match[used], gain)
 
         if n:
@@ -216,7 +230,10 @@ class ConeMapCore:
             self.x = np.concatenate((self.x, z[i]))
             cones = self.cones
             near = self.view_min <= r[i] < self.view_max
-            self.logodds = np.append(self.logodds, self.new_logodds + (math.log(max(self.p_detect(r[i : i + 1])[0], 0.5) / self.p_false) if near else 1.0))
+            self.logodds = np.append(
+                self.logodds,
+                self.new_logodds + (math.log(max(self.p_detect(r[i : i + 1])[0], 0.5) / self.p_false) if near else 1.0),
+            )
 
         self.car_map = self.to_map(car[0], car[1], 0.0, car)[:2]
         self.remove(self.logodds <= self.drop_logodds)

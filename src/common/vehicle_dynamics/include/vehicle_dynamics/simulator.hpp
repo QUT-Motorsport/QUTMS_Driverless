@@ -24,4 +24,4 @@ class Simulator {
     State k1_, k2_, k3_, k4_, tmp_;
 };
 
-}
+}  // namespace vehicle_dynamics

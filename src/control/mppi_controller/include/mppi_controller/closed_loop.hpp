@@ -10,7 +10,7 @@
 namespace mppi_controller {
 
 struct ClosedLoopOptions {
-    double time = 60;         // s
+    double time = 60;  // s
     int laps = 0;
     double rate = 20;         // Hz
     double latency = 0.0;     // s
@@ -37,4 +37,4 @@ using ClosedLoopLog = std::function<void(double, const vd::State&, const Command
 ClosedLoopResult run_closed_loop(const vd::Model& plant, Controller& ctl, const Cones& cones,
                                  const ClosedLoopOptions& o, const ClosedLoopLog& log = nullptr);
 
-}
+}  // namespace mppi_controller

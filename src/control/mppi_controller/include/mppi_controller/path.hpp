@@ -51,4 +51,4 @@ class Path {
     bool closed_ = false;
 };
 
-}
+}  // namespace mppi_controller

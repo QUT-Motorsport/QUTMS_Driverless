@@ -40,7 +40,7 @@ void real_widths(const mc::Path& p, const Track& t, std::vector<double>& left, s
             if (!std::isfinite(v)) v = 2.0;
 }
 
-}
+}  // namespace
 
 RunResult run(const Track& truth, const Track& map, Planner& planner, Driver& driver, const vd::Model& model,
               const RunOptions& o) {
@@ -53,7 +53,8 @@ RunResult run(const Track& truth, const Track& map, Planner& planner, Driver& dr
         return pr.e >= 0 ? wl[i] : wr[i];
     };
     std::vector<vehicle_dynamics_sim::Point> cones;
-    for (const auto* set : {&truth.blue, &truth.yellow, &truth.orange}) cones.insert(cones.end(), set->begin(), set->end());
+    for (const auto* set : {&truth.blue, &truth.yellow, &truth.orange})
+        cones.insert(cones.end(), set->begin(), set->end());
     std::vector<bool> hit(cones.size(), false);
 
     const double bx = model.wheelbase / 2 - model.scg.x / 1000, by = -model.scg.y / 1000;
@@ -163,4 +164,4 @@ RunResult run(const Track& truth, const Track& map, Planner& planner, Driver& dr
     return res;
 }
 
-}
+}  // namespace track_eval

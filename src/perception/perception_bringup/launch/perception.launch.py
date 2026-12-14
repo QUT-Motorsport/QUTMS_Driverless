@@ -78,7 +78,8 @@ def nodes(context):
         namespace="",
         package="rclcpp_components",
         executable="component_container",
-        composable_node_descriptions=(fairy_nodes if fairy else velodyne_nodes) + [
+        composable_node_descriptions=(fairy_nodes if fairy else velodyne_nodes)
+        + [
             # composed node for faster msg transfer
             # ComposableNode(
             #     package="points_maker",
@@ -101,13 +102,15 @@ def nodes(context):
                 parameters=[pointcloud_to_laserscan_params_file],
                 remappings=[("cloud_in", "/lidar/cone_points"), ("scan", "/lidar/converted_2D_scan")],
                 extra_arguments=[{"use_intra_process_comms": True}],
-            )
+            ),
         ],
         output="both",
     )
 
     lidar_detection_params_file = os.path.join(
-        get_package_share_path("lidar_pipeline"), "config", "lidar_detector_fairy.yaml" if fairy else "lidar_detector.yaml"
+        get_package_share_path("lidar_pipeline"),
+        "config",
+        "lidar_detector_fairy.yaml" if fairy else "lidar_detector.yaml",
     )
 
     lidar_detector_node = Node(
@@ -117,13 +120,14 @@ def nodes(context):
         parameters=[lidar_detection_params_file],
     )
 
-
     fairy_driver = Node(
         package="rslidar_sdk",
         executable="rslidar_sdk_node",
         name="rslidar_sdk_node",
         output="screen",
-        parameters=[{"config_path": str(get_package_share_path("perception_bringup") / "config" / "rslidar_fairy.yaml")}],
+        parameters=[
+            {"config_path": str(get_package_share_path("perception_bringup") / "config" / "rslidar_fairy.yaml")}
+        ],
     )
 
     # bigger buffers for the Fairy's clouds

@@ -6,18 +6,14 @@ from pathlib import Path
 
 from ament_index_python.packages import PackageNotFoundError, get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import (
-    DeclareLaunchArgument,
-    IncludeLaunchDescription,
-    OpaqueFunction,
-    SetEnvironmentVariable,
-)
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, SetEnvironmentVariable
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
-from vehicle_config.launch_utils import vehicle_arg, vehicle_name, xacro_args
 import xacro
+
+from vehicle_config.launch_utils import vehicle_arg, vehicle_name, xacro_args
 
 
 def track_path(name):
@@ -73,7 +69,9 @@ def nodes(context):
                 "lidar_xyz": floats(urdf.get("lidar_xyz", "-0.3 0 0.85")),
                 "lidar_rpy": [
                     a + b
-                    for a, b in zip(floats(urdf.get("lidar_rpy", "0 0 0")), [0.0, math.radians(float(get("lidar_pitch"))), 0.0])
+                    for a, b in zip(
+                        floats(urdf.get("lidar_rpy", "0 0 0")), [0.0, math.radians(float(get("lidar_pitch"))), 0.0]
+                    )
                 ],
                 "lidar_chassis_height": float(urdf.get("wheel_radius", "0.204")),
                 "ins_scenario": get("ins_scenario"),
@@ -105,7 +103,9 @@ def nodes(context):
                 remappings=[("robot_description", "shown/robot_description"), ("joint_states", "shown/joint_states")],
             )
         )
-        profile = os.path.join(get_package_share_directory("perception_bringup"), "config", "fastdds_large_messages.xml")
+        profile = os.path.join(
+            get_package_share_directory("perception_bringup"), "config", "fastdds_large_messages.xml"
+        )
         # Fast DDS 2.x ignores FASTDDS_DEFAULT_PROFILES_FILE
         out.insert(0, SetEnvironmentVariable("FASTRTPS_DEFAULT_PROFILES_FILE", profile))
         out.append(
@@ -149,20 +149,40 @@ def generate_launch_description():
     return LaunchDescription(
         [
             vehicle_arg(),
-            DeclareLaunchArgument("track", default_value="small_track", description="track csv, a qutms_sim world, or none"),
+            DeclareLaunchArgument(
+                "track", default_value="small_track", description="track csv, a qutms_sim world, or none"
+            ),
             DeclareLaunchArgument("tyre_dir", default_value=os.environ.get("QUTMS_TYRE_DIR", "")),
             DeclareLaunchArgument("target_speed", default_value="12.0", description="m/s on the straights"),
             DeclareLaunchArgument("real_time_factor", default_value="1.0"),
             DeclareLaunchArgument("foxglove", default_value="true"),
-            DeclareLaunchArgument("map_false_cones", default_value="0", description="cones misregistered inside the track"),
+            DeclareLaunchArgument(
+                "map_false_cones", default_value="0", description="cones misregistered inside the track"
+            ),
             DeclareLaunchArgument("map_swapped_colours", default_value="0", description="cones given the other colour"),
-            DeclareLaunchArgument("map_outside_clusters", default_value="0", description="clusters of 4 fake cones outside"),
-            DeclareLaunchArgument("map_outside_isolated", default_value="0", description="lone fake cones outside, some hugging the edge"),
-            DeclareLaunchArgument("map_outside_patterns", default_value="0", description="fake cone shapes outside: blobs, arcs, lines, spokes"),
-            DeclareLaunchArgument("map_decoys", default_value="0", description="fake cone groups, as believable as map_plausibility"),
-            DeclareLaunchArgument("map_plausibility", default_value="0.5", description="0 scattered far out, 1 lines and lanes along the edge"),
+            DeclareLaunchArgument(
+                "map_outside_clusters", default_value="0", description="clusters of 4 fake cones outside"
+            ),
+            DeclareLaunchArgument(
+                "map_outside_isolated", default_value="0", description="lone fake cones outside, some hugging the edge"
+            ),
+            DeclareLaunchArgument(
+                "map_outside_patterns",
+                default_value="0",
+                description="fake cone shapes outside: blobs, arcs, lines, spokes",
+            ),
+            DeclareLaunchArgument(
+                "map_decoys", default_value="0", description="fake cone groups, as believable as map_plausibility"
+            ),
+            DeclareLaunchArgument(
+                "map_plausibility",
+                default_value="0.5",
+                description="0 scattered far out, 1 lines and lanes along the edge",
+            ),
             DeclareLaunchArgument("map_seed", default_value="1"),
-            DeclareLaunchArgument("command_delay", default_value="0.0", description="s from a command arriving to it acting"),
+            DeclareLaunchArgument(
+                "command_delay", default_value="0.0", description="s from a command arriving to it acting"
+            ),
             DeclareLaunchArgument(
                 "ins_scenario",
                 default_value="dual_heading",
@@ -174,7 +194,9 @@ def generate_launch_description():
                 description="degrees the Fairy is angled down on the roll hoop",
             ),
             DeclareLaunchArgument(
-                "lidar", default_value="false", description="simulate the roll hoop Fairy lidar and run perception on it"
+                "lidar",
+                default_value="false",
+                description="simulate the roll hoop Fairy lidar and run perception on it",
             ),
             OpaqueFunction(function=nodes),
             Node(
@@ -182,7 +204,9 @@ def generate_launch_description():
                 executable="foxglove_bridge",
                 condition=IfCondition(LaunchConfiguration("foxglove")),
                 # a slow viewer holds up the lidar if this is reliable
-                parameters=[{"port": 8765, "address": "0.0.0.0", "best_effort_qos_topic_whitelist": [".*points.*", "/lidar/.*"]}],
+                parameters=[
+                    {"port": 8765, "address": "0.0.0.0", "best_effort_qos_topic_whitelist": [".*points.*", "/lidar/.*"]}
+                ],
             ),
         ]
     )

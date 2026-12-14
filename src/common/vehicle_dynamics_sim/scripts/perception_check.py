@@ -3,17 +3,17 @@
 import csv
 import math
 
+from tf2_ros import Buffer, TransformListener
+
 import rclpy
 from rclpy.duration import Duration
 from rclpy.node import Node
 from rclpy.time import Time
-from std_msgs.msg import String
-from tf2_ros import Buffer, TransformListener
-from visualization_msgs.msg import Marker, MarkerArray
-
-from nav_msgs.msg import Odometry
 
 from driverless_msgs.msg import ConeDetectionStamped
+from nav_msgs.msg import Odometry
+from std_msgs.msg import String
+from visualization_msgs.msg import Marker, MarkerArray
 
 BANDS = [0, 5, 10, 15, 20, 25, 40]
 
@@ -63,7 +63,9 @@ class PerceptionCheck(Node):
     def on_odom(self, m):
         q = m.pose.pose.orientation
         yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
-        self.truth_pose.append((Time.from_msg(m.header.stamp).nanoseconds, m.pose.pose.position.x, m.pose.pose.position.y, yaw))
+        self.truth_pose.append(
+            (Time.from_msg(m.header.stamp).nanoseconds, m.pose.pose.position.x, m.pose.pose.position.y, yaw)
+        )
         del self.truth_pose[:-500]
 
     def truth_at(self, ns):
@@ -73,7 +75,11 @@ class PerceptionCheck(Node):
         for a, b in zip(v, v[1:]):
             if a[0] <= ns <= b[0]:
                 f = (ns - a[0]) / max(1, b[0] - a[0])
-                return a[1] + f * (b[1] - a[1]), a[2] + f * (b[2] - a[2]), a[3] + f * math.remainder(b[3] - a[3], 2 * math.pi)
+                return (
+                    a[1] + f * (b[1] - a[1]),
+                    a[2] + f * (b[2] - a[2]),
+                    a[3] + f * math.remainder(b[3] - a[3], 2 * math.pi),
+                )
         return v[-1][1:]
 
     def on_frame(self, msg):
@@ -101,10 +107,16 @@ class PerceptionCheck(Node):
         p = P()
         p.x, p.y = to_track((0.0, 0.0, 0.0))
         dets = [to_track((c.location.x, c.location.y, c.location.z)) for c in msg.cones]
-        in_range = [i for i, (x, y) in enumerate(self.truth) if self.min_range <= math.hypot(x - p.x, y - p.y) <= self.max_range]
+        in_range = [
+            i for i, (x, y) in enumerate(self.truth) if self.min_range <= math.hypot(x - p.x, y - p.y) <= self.max_range
+        ]
         taken, matched = set(), {}
         pairs = sorted(
-            ((math.hypot(dx - self.truth[i][0], dy - self.truth[i][1]), d, i) for d, (dx, dy) in enumerate(dets) for i in in_range),
+            (
+                (math.hypot(dx - self.truth[i][0], dy - self.truth[i][1]), d, i)
+                for d, (dx, dy) in enumerate(dets)
+                for i in in_range
+            ),
             key=lambda e: e[0],
         )
         for dist, d, i in pairs:
@@ -151,7 +163,12 @@ class PerceptionCheck(Node):
         for ns, pts, rgb, size in (
             ("found", [(dets[d][0], dets[d][1], 0.55) for d in matched], (0.1, 0.8, 0.2), 0.18),
             ("false", [(x, y, 0.55) for d, (x, y) in enumerate(dets) if d not in matched], (0.95, 0.1, 0.1), 0.22),
-            ("missed", [(self.truth[i][0], self.truth[i][1], 0.55) for i in in_range if i not in taken], (1.0, 0.55, 0.0), 0.14),
+            (
+                "missed",
+                [(self.truth[i][0], self.truth[i][1], 0.55) for i in in_range if i not in taken],
+                (1.0, 0.55, 0.0),
+                0.14,
+            ),
         ):
             if pts:
                 arr.markers.append(sphere(ns, pts, rgb, size))
