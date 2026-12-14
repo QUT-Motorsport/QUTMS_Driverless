@@ -12,12 +12,12 @@ import sys
 import time
 
 import numpy as np
+from tf2_ros import Buffer, StaticTransformBroadcaster, TransformBroadcaster, TransformException, TransformListener
 
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.time import Time
-from tf2_ros import Buffer, StaticTransformBroadcaster, TransformBroadcaster, TransformException, TransformListener
 
 from driverless_msgs.msg import Cone, ConeDetectionStamped
 from geometry_msgs.msg import Point, PoseStamped, TransformStamped, Vector3Stamped
@@ -28,8 +28,8 @@ from visualization_msgs.msg import Marker
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from analytics.geometry import compose, wrap  # noqa: E402
-from analytics.landmark_slam import LandmarkSlamConfig, _inverse, heading_gate, make_slam  # noqa: E402
 from analytics.gtsam_slam import GtsamConfig  # noqa: E402
+from analytics.landmark_slam import LandmarkSlamConfig, _inverse, heading_gate, make_slam  # noqa: E402
 from analytics.msgs import quat_yaw, stamp  # noqa: E402
 
 MAP_FRAME = "landmark_map"
@@ -76,7 +76,9 @@ class LandmarkSlamNode(Node):
 
         self.pose_pub = self.create_publisher(PoseStamped, f"{prefix}/pose", 10)
         self.path_pub = self.create_publisher(Path, f"{prefix}/path", 1)
-        self.optimised_path_pub = self.create_publisher(Path, f"{prefix}/optimised_path", 1) if self.backend == "gtsam" else None
+        self.optimised_path_pub = (
+            self.create_publisher(Path, f"{prefix}/optimised_path", 1) if self.backend == "gtsam" else None
+        )
         self.map_pub = self.create_publisher(Marker, f"{prefix}/cones", 1)
         self.detection_pub = self.create_publisher(ConeDetectionStamped, f"{prefix}/cone_detection", 1)
         self.corr_pub = self.create_publisher(Vector3Stamped, f"{prefix}/correction", 10)
@@ -191,7 +193,9 @@ class LandmarkSlamNode(Node):
             return
         try:
             tr = self.tf_buffer.lookup_transform(
-                self.get_parameter("compare_frame").value, self.get_parameter("base_frame").value, Time.from_msg(to_msg_time(t))
+                self.get_parameter("compare_frame").value,
+                self.get_parameter("base_frame").value,
+                Time.from_msg(to_msg_time(t)),
             )
             q = tr.transform.rotation
             ref = (tr.transform.translation.x, tr.transform.translation.y, quat_yaw(q))

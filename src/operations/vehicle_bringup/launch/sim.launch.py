@@ -53,8 +53,15 @@ def sim(context, *args, **kwargs):
     actions = [ExecuteProcess(cmd=cmd, output="screen")]
     if LaunchConfiguration("record").perform(context).lower() == "true":
         stem = os.path.splitext(os.path.basename(track))[0]
-        out = os.path.join("bags", "sims", f"{stem}-{LaunchConfiguration('label').perform(context)}-{datetime.datetime.now():%H-%M-%S}")
-        actions.append(ExecuteProcess(cmd=["ros2", "bag", "record", "--use-sim-time", "-s", "mcap", "-o", out, *RECORD_TOPICS], output="screen"))
+        out = os.path.join(
+            "bags", "sims", f"{stem}-{LaunchConfiguration('label').perform(context)}-{datetime.datetime.now():%H-%M-%S}"
+        )
+        actions.append(
+            ExecuteProcess(
+                cmd=["ros2", "bag", "record", "--use-sim-time", "-s", "mcap", "-o", out, *RECORD_TOPICS],
+                output="screen",
+            )
+        )
     return actions
 
 
@@ -69,7 +76,10 @@ def generate_launch_description():
         DeclareLaunchArgument("label", default_value="run", description="name for the recording"),
         DeclareLaunchArgument("stack_delay", default_value="2.0", description="delay before the mission stack starts"),
     ]
-    args += [DeclareLaunchArgument("steering_" + n, default_value="", description=f"override steering {n}") for n in ("delay", "rate", "slack", "gain", "centre")]
+    args += [
+        DeclareLaunchArgument("steering_" + n, default_value="", description=f"override steering {n}")
+        for n in ("delay", "rate", "slack", "gain", "centre")
+    ]
     return LaunchDescription(
         args
         + [
@@ -87,8 +97,15 @@ def generate_launch_description():
             TimerAction(
                 period=LaunchConfiguration("stack_delay"),
                 actions=[
-                    include("vehicle_bringup", "mission_launch", "trackdrive.launch.py", args=[("use_sim_time", "true")]),
-                    Node(package="vehicle_bringup", executable="trackdrive_handler_node", parameters=[{"debug": True}], output="both"),
+                    include(
+                        "vehicle_bringup", "mission_launch", "trackdrive.launch.py", args=[("use_sim_time", "true")]
+                    ),
+                    Node(
+                        package="vehicle_bringup",
+                        executable="trackdrive_handler_node",
+                        parameters=[{"debug": True}],
+                        output="both",
+                    ),
                 ],
             ),
         ]

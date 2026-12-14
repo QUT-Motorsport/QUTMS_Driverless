@@ -11,15 +11,14 @@ from nav_msgs.msg import Odometry
 
 def rotate_covariance(cov, c, s):
     """rotate linear velocity and its cross covariances"""
-    matrix = [list(cov[6*i:6*i+6]) for i in range(6)]
+    matrix = [list(cov[6 * i : 6 * i + 6]) for i in range(6)]
     row0, row1 = matrix[0][:], matrix[1][:]
-    matrix[0] = [c*a + s*b for a, b in zip(row0, row1)]
-    matrix[1] = [-s*a + c*b for a, b in zip(row0, row1)]
+    matrix[0] = [c * a + s * b for a, b in zip(row0, row1)]
+    matrix[1] = [-s * a + c * b for a, b in zip(row0, row1)]
     for row in matrix:
         a, b = row[0], row[1]
-        row[0], row[1] = c*a + s*b, -s*a + c*b
+        row[0], row[1] = c * a + s * b, -s * a + c * b
     return [value for row in matrix for value in row]
-
 
 
 class InsTwistRelay(Node):

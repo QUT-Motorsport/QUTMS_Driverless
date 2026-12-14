@@ -82,7 +82,19 @@ def bag_play(context, *args, **kwargs):
     if LaunchConfiguration("record").perform(context).lower() == "true":
         stem = os.path.splitext(os.path.basename(bag.rstrip("/")))[0]
         out = os.path.join("bags", f"replay-{stem}-{datetime.datetime.now():%Y-%m-%d-%H-%M-%S}")
-        record = ["ros2", "bag", "record", "-a", "--use-sim-time", "-s", "mcap", "-o", out, "--exclude-regex", RECORD_EXCLUDE]
+        record = [
+            "ros2",
+            "bag",
+            "record",
+            "-a",
+            "--use-sim-time",
+            "-s",
+            "mcap",
+            "-o",
+            out,
+            "--exclude-regex",
+            RECORD_EXCLUDE,
+        ]
         actions.append(ExecuteProcess(cmd=record, output="screen"))
     # let perception start first
     return [TimerAction(period=float(LaunchConfiguration("play_delay").perform(context)), actions=actions)]
@@ -96,7 +108,10 @@ def analytics_nodes(context, *args, **kwargs):
     python = LaunchConfiguration("analytics_python").perform(context)
     backend = LaunchConfiguration("landmark_backend").perform(context)
     return [
-        ExecuteProcess(cmd=[python, os.path.join(ANALYTICS, "landmark_slam_node.py"), *sim, "-p", f"backend:={backend}"], output="screen"),
+        ExecuteProcess(
+            cmd=[python, os.path.join(ANALYTICS, "landmark_slam_node.py"), *sim, "-p", f"backend:={backend}"],
+            output="screen",
+        ),
         ExecuteProcess(cmd=["python3", os.path.join(ANALYTICS, "compare_paths_node.py"), *sim], output="screen"),
     ]
 
@@ -105,20 +120,24 @@ def generate_launch_description():
     return LaunchDescription(
         [
             DeclareLaunchArgument("bag", description="bag to play"),
-            DeclareLaunchArgument(
-                "topics", default_value=DEFAULT_TOPICS, description="topics to play from the bag"
-            ),
-            DeclareLaunchArgument(
-                "recorded", default_value="true", description="play other topics under /recorded"
-            ),
+            DeclareLaunchArgument("topics", default_value=DEFAULT_TOPICS, description="topics to play from the bag"),
+            DeclareLaunchArgument("recorded", default_value="true", description="play other topics under /recorded"),
             DeclareLaunchArgument("rate", default_value="1.0", description="playback rate"),
             DeclareLaunchArgument("start_offset", default_value="0.0", description="start time in the bag"),
             DeclareLaunchArgument("play_delay", default_value="1.0", description="delay before playing"),
-            DeclareLaunchArgument("stack_delay", default_value="4.0", description="delay before the mission stack starts"),
+            DeclareLaunchArgument(
+                "stack_delay", default_value="4.0", description="delay before the mission stack starts"
+            ),
             DeclareLaunchArgument("record", default_value="false", description="record the replay to bags/replay-*"),
-            DeclareLaunchArgument("analytics", default_value="false", description="run landmark slam and path comparison"),
-            DeclareLaunchArgument("landmark_backend", default_value="ekf", choices=["ekf", "gtsam"], description="landmark estimator"),
-            DeclareLaunchArgument("analytics_python", default_value="python3", description="Python environment for landmark SLAM"),
+            DeclareLaunchArgument(
+                "analytics", default_value="false", description="run landmark slam and path comparison"
+            ),
+            DeclareLaunchArgument(
+                "landmark_backend", default_value="ekf", choices=["ekf", "gtsam"], description="landmark estimator"
+            ),
+            DeclareLaunchArgument(
+                "analytics_python", default_value="python3", description="Python environment for landmark SLAM"
+            ),
             # all nodes use bag time
             SetParameter(name="use_sim_time", value=True),
             # same as system.launch.py without hardware
@@ -134,7 +153,9 @@ def generate_launch_description():
             TimerAction(
                 period=LaunchConfiguration("stack_delay"),
                 actions=[
-                    include("vehicle_bringup", "mission_launch", "trackdrive.launch.py", args=[("use_sim_time", "true")]),
+                    include(
+                        "vehicle_bringup", "mission_launch", "trackdrive.launch.py", args=[("use_sim_time", "true")]
+                    ),
                     # sends paths to nav2
                     Node(
                         package="vehicle_bringup",

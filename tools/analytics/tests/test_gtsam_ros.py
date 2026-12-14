@@ -10,29 +10,45 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
-@unittest.skipUnless(all(importlib.util.find_spec(p) for p in ("gtsam", "rclpy", "driverless_msgs")), "source ROS and install GTSAM")
+@unittest.skipUnless(
+    all(importlib.util.find_spec(p) for p in ("gtsam", "rclpy", "driverless_msgs")), "source ROS and install GTSAM"
+)
 class LiveGtsam(unittest.TestCase):
     def test_live_callbacks_match_offline_and_reset_on_rewind(self):
-        import rclpy
-        from driverless_msgs.msg import Cone, ConeDetectionStamped
-        from geometry_msgs.msg import Point
-        from nav_msgs.msg import Odometry
-        from landmark_slam_node import LandmarkSlamNode, to_msg_time
         from analytics.cone_map import Cones
         from analytics.geometry import PoseSource
         from analytics.landmark_slam import run
+        from landmark_slam_node import LandmarkSlamNode, to_msg_time
 
-        rclpy.init(args=["--ros-args", "-p", "backend:=gtsam", "-p", "heading_sigma:=0.0",
-                        "-p", "map_frame:=test_map", "-p", "child_frame:=test_base",
-                        "-p", "output_prefix:=test_gtsam"])
+        import rclpy
+
+        from driverless_msgs.msg import Cone, ConeDetectionStamped
+        from geometry_msgs.msg import Point
+        from nav_msgs.msg import Odometry
+
+        rclpy.init(
+            args=[
+                "--ros-args",
+                "-p",
+                "backend:=gtsam",
+                "-p",
+                "heading_sigma:=0.0",
+                "-p",
+                "map_frame:=test_map",
+                "-p",
+                "child_frame:=test_base",
+                "-p",
+                "output_prefix:=test_gtsam",
+            ]
+        )
         node = LandmarkSlamNode()
         try:
-            node.mount = (.5, .1, .02)
+            node.mount = (0.5, 0.1, 0.02)
             node.align = lambda *args: None
             node.publish_toolbox_correction = lambda *args: None
-            ts = 10 + np.arange(10) * .125
-            xy = np.array([[5., 2.], [5., -2.], [9., 3.], [9., -3.]])
-            x, y, yaw = np.arange(10) * .1, np.arange(10) * .02, np.arange(10) * .01
+            ts = 10 + np.arange(10) * 0.125
+            xy = np.array([[5.0, 2.0], [5.0, -2.0], [9.0, 3.0], [9.0, -3.0]])
+            x, y, yaw = np.arange(10) * 0.1, np.arange(10) * 0.02, np.arange(10) * 0.01
             for k, t in enumerate(ts):
                 odom = Odometry()
                 odom.header.stamp = to_msg_time(t)
@@ -55,7 +71,7 @@ class LiveGtsam(unittest.TestCase):
             self.assertEqual(node.path_message(node.path).header.frame_id, "test_map")
             node.cones_callback(msg)
             self.assertEqual(node.slam.pose_count, len(ts))
-            odom.header.stamp = to_msg_time(1.)
+            odom.header.stamp = to_msg_time(1.0)
             node.odom_callback(odom)
             self.assertEqual(node.slam.pose_count, 0)
             self.assertEqual(node.path, [])

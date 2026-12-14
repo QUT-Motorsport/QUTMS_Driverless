@@ -42,7 +42,10 @@ def summary_table(results):
         row("multi-stream gaps", lambda m: f"{len(m['stalls'])}"),
         row("INS NAV_POSITION", lambda m: f"{m['ins']['solution_mode'].get('NAV_POSITION', 0) * 100:.0f}%"),
         row("mag used", lambda m: f"{m['ins']['aiding_used']['mag_ref_used'] * 100:.0f}%"),
-        row("heading vs GNSS (°)", lambda m: f"{m['heading']['hdt_offset_median_deg']:+.2f} ±{m['heading']['hdt_offset_spread_deg']:.2f}"),
+        row(
+            "heading vs GNSS (°)",
+            lambda m: f"{m['heading']['hdt_offset_median_deg']:+.2f} ±{m['heading']['hdt_offset_spread_deg']:.2f}",
+        ),
         row("slip straights (°)", lambda m: f"{m['heading']['slip_straight_median_deg']:+.2f}"),
         row("SLAM jumps", lambda m: f"{m['slam']['jumps']}"),
         row("SLAM largest jump (m)", lambda m: f"{m['slam']['largest_jump_m']:.2f}"),
@@ -51,7 +54,10 @@ def summary_table(results):
         row("cones INS local (cm)", lambda m: f"{m['cone_map']['ins']['local_m'] * 100:.1f}"),
         row("cones EKF local (cm)", lambda m: f"{m['cone_map']['ekf']['local_m'] * 100:.1f}"),
         row("cones SLAM local (cm)", lambda m: f"{m['cone_map']['slam']['local_m'] * 100:.1f}"),
-        row("detector noise (cm)", lambda m: f"{max(m['detector_noise']['radial_std_m'], m['detector_noise']['tangential_std_m']) * 100:.1f}"),
+        row(
+            "detector noise (cm)",
+            lambda m: f"{max(m['detector_noise']['radial_std_m'], m['detector_noise']['tangential_std_m']) * 100:.1f}",
+        ),
     ]
     names = [os.path.basename(m["bag"])[:22] for m in results]
     widths = [max(len(r[0]) for r in rows)] + [max(len(n), 8) for n in names]
@@ -91,7 +97,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("bags", nargs="+", help="bags to check")
     p.add_argument("--out", help="output folder")
-    p.add_argument("--config-ref", default="origin/dev/nav-review", help="branch the car ran, configs are taken at the bag date")
+    p.add_argument(
+        "--config-ref", default="origin/dev/nav-review", help="branch the car ran, configs are taken at the bag date"
+    )
     p.add_argument("--config-dir", help="use this config folder instead")
     p.add_argument("--no-fit", action="store_true", help="skip the lidar fit")
     p.add_argument("--no-plots", action="store_true")
@@ -106,7 +114,11 @@ def main():
         else:
             configs = carconfig.load(REPO, args.config_ref, data.start, data)
         m, extras = report.analyse(data, fit=not args.no_fit, configs=configs)
-        m["config"] = {k: configs.get(k) for k in ("ref", "commit", "commit_date", "controller_error")} if not args.config_dir else args.config_dir
+        m["config"] = (
+            {k: configs.get(k) for k in ("ref", "commit", "commit_date", "controller_error")}
+            if not args.config_dir
+            else args.config_dir
+        )
         stem = os.path.splitext(os.path.basename(bag.rstrip("/")))[0]
         out_dir = os.path.join(args.out or os.path.join(os.path.dirname(os.path.abspath(bag)), "reports"), stem)
         path = report.write(m, extras, data, out_dir, make_plots=not args.no_plots)

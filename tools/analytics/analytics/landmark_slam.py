@@ -263,12 +263,20 @@ def make_slam(cfg, backend="ekf", graph_cfg=None):
         return LandmarkEkfSlam(cfg)
     if backend == "gtsam":
         from .gtsam_slam import GtsamLandmarkSlam
+
         return GtsamLandmarkSlam(cfg, graph_cfg)
     raise ValueError(f"unknown landmark backend: {backend}")
 
 
-def run(cones: Cones, odom: PoseSource, cfg: LandmarkSlamConfig = LandmarkSlamConfig(), snapshot_period=0.5, heading_ok=None,
-        backend="ekf", graph_cfg=None):
+def run(
+    cones: Cones,
+    odom: PoseSource,
+    cfg: LandmarkSlamConfig = LandmarkSlamConfig(),
+    snapshot_period=0.5,
+    heading_ok=None,
+    backend="ekf",
+    graph_cfg=None,
+):
     """run slam over a bag, heading_ok says when to use the ins heading"""
     frame_t, inverse = np.unique(cones.t, return_inverse=True)
     use_heading = heading_ok(frame_t) if heading_ok else np.full(len(frame_t), False)
@@ -324,5 +332,7 @@ def run(cones: Cones, odom: PoseSource, cfg: LandmarkSlamConfig = LandmarkSlamCo
         update_ms=np.array(times),
         snapshots=snapshots,
         optimised_pose=optimised,
-        diagnostics=slam.diagnostics() if backend == "gtsam" else {"matched": slam.matched, "unmatched": slam.unmatched},
+        diagnostics=slam.diagnostics()
+        if backend == "gtsam"
+        else {"matched": slam.matched, "unmatched": slam.unmatched},
     )

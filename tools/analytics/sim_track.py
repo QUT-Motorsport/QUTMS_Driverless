@@ -25,10 +25,18 @@ def main():
     p.add_argument("out")
     args = p.parse_args()
 
-    d = read_bag(args.bag, topics=["/imu/odometry", "/lidar/cone_detection", "/sbg/ekf_nav", "/control/driving_command"])
+    d = read_bag(
+        args.bag, topics=["/imu/odometry", "/lidar/cone_detection", "/sbg/ekf_nav", "/control/driving_command"]
+    )
     src = pose_sources(d)
     nav = d.streams["sbg_ekf_nav"]
-    res = landmark_slam.run(cone_map.load_cones(d), src["ins"], heading_ok=landmark_slam.heading_gate(nav["t"], nav["gps1_hdt_used"].astype(bool) & nav["heading_valid"].astype(bool)))
+    res = landmark_slam.run(
+        cone_map.load_cones(d),
+        src["ins"],
+        heading_ok=landmark_slam.heading_gate(
+            nav["t"], nav["gps1_hdt_used"].astype(bool) & nav["heading_valid"].astype(bool)
+        ),
+    )
     pose = res.pose_source(src["ins"])
 
     # start where the car first moves, as the origin

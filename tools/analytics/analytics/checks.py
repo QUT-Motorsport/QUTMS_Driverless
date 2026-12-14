@@ -212,9 +212,15 @@ def run_checks(m, configs=None):
         )
     zero_wz = vel.get("ins_odom_zero_wz_covariance_fraction", 0.0)
     if zero_wz > 0:
-        f.append(Finding(WARN, "ekf", f"INS odometry yaw-rate covariance is zero in {zero_wz:.0%} of samples",
-                         "A zero covariance cannot justify treating yaw rate as exact. The IMU and INS are correlated inputs.",
-                         "Compare velocity-only fusion with the current relay before choosing yaw-rate weights."))
+        f.append(
+            Finding(
+                WARN,
+                "ekf",
+                f"INS odometry yaw-rate covariance is zero in {zero_wz:.0%} of samples",
+                "A zero covariance cannot justify treating yaw rate as exact. The IMU and INS are correlated inputs.",
+                "Compare velocity-only fusion with the current relay before choosing yaw-rate weights.",
+            )
+        )
     drop = vel.get("ekf_speed_dropout_fraction")
     if drop is not None and drop > 0.02:
         vx_fused = any(len(loc_cfg.get(k, [])) > 6 and loc_cfg[k][6] for k in ("odom0_config", "twist0_config"))
@@ -224,11 +230,7 @@ def run_checks(m, configs=None):
                 "ekf",
                 f"EKF speed drops below half the INS speed {drop * 100:.0f}% of the time while moving",
                 "The EKF (/odometry/filtered) speed is unreliable, which matches the note in nav2_params.yaml."
-                + (
-                    " localisation_params.yaml doesn't fuse forward speed from the ins"
-                    if not vx_fused
-                    else ""
-                ),
+                + (" localisation_params.yaml doesn't fuse forward speed from the ins" if not vx_fused else ""),
                 "Fuse vx (and vy) from the ins (x_dot/y_dot = true) and set use_control: false, "
                 "then compare with this report on a replay."
                 if not vx_fused

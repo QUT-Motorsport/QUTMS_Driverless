@@ -91,8 +91,7 @@ def analyse(path, control_ref, threshold):
         "after_plan_shift": {k: v for k, v in after_shift.items() if k != "rows"},
         "episodes": rows,
     }
-    extras = {"view": view, "phys": phys, "jumps": jumps, "steer": steer, "ach": ach,
-              "predicted": ach["kappa"] - resid}
+    extras = {"view": view, "phys": phys, "jumps": jumps, "steer": steer, "ach": ach, "predicted": ach["kappa"] - resid}
     return out, extras
 
 
@@ -104,20 +103,32 @@ def print_bag(name, m):
     c, s, sl = m["controller"], m["steering_model"], m["slack"]
     f = c["fitted"]
     print(f"\n=== {name}")
-    print(f"  controller: {c['source']} formula match R2 {c['repo_r2']:.2f}; best fit command = {f['turn_gain']:+.2f} x turn "
-          f"{f['lateral_gain']:+.2f} x lateral {f['offset']:+.1f} (R2 {f['r2']:.2f})")
-    print(f"  steering: delay {s['delay_s'] * 1e3:.0f} ms, drives straight at command {fmt(s['straight_at_command'], '{:+.1f}')}, "
-          f"fit R2 {s['r2']:.2f}, slack {fmt(sl.get('width_command'), '{:.1f}')} command units")
-    print(f"  position: {fmt(m['offset_on_straights_m'])} m from path on straights, p90 |error| {m['offset_moving_p90_m']:.2f} m; "
-          f"cones view median {m['cones_view_median_m']:+.2f} m, views agree r={m['views_correlation']:.2f}")
+    print(
+        f"  controller: {c['source']} formula match R2 {c['repo_r2']:.2f}; best fit command = {f['turn_gain']:+.2f} x turn "
+        f"{f['lateral_gain']:+.2f} x lateral {f['offset']:+.1f} (R2 {f['r2']:.2f})"
+    )
+    print(
+        f"  steering: delay {s['delay_s'] * 1e3:.0f} ms, drives straight at command {fmt(s['straight_at_command'], '{:+.1f}')}, "
+        f"fit R2 {s['r2']:.2f}, slack {fmt(sl.get('width_command'), '{:.1f}')} command units"
+    )
+    print(
+        f"  position: {fmt(m['offset_on_straights_m'])} m from path on straights, p90 |error| {m['offset_moving_p90_m']:.2f} m; "
+        f"cones view median {m['cones_view_median_m']:+.2f} m, views agree r={m['views_correlation']:.2f}"
+    )
     j, p = m["after_slam_jump"], m["after_plan_shift"]
-    print(f"  steering change within 1 s: after {j['events']} slam jumps {fmt(j['change_per_m_median'], '{:.0f}')}/m, "
-          f"after {p['events']} plan shifts {fmt(p['change_per_m_median'], '{:.0f}')}/m (typical step {j['typical_step']:.1f})")
+    print(
+        f"  steering change within 1 s: after {j['events']} slam jumps {fmt(j['change_per_m_median'], '{:.0f}')}/m, "
+        f"after {p['events']} plan shifts {fmt(p['change_per_m_median'], '{:.0f}')}/m (typical step {j['typical_step']:.1f})"
+    )
     if m["episodes"]:
-        print(f"  {'off path at':>12s} {'for':>5s} {'peak':>6s} {'cones':>6s} {'slam jump':>9s} {'plan shift':>10s} {'lat steer':>9s} {'off model':>9s}")
+        print(
+            f"  {'off path at':>12s} {'for':>5s} {'peak':>6s} {'cones':>6s} {'slam jump':>9s} {'plan shift':>10s} {'lat steer':>9s} {'off model':>9s}"
+        )
         for e in sorted(m["episodes"], key=lambda e: -e["peak_m"])[:8]:
-            print(f"  {e['start_s']:10.1f} s {e['duration_s']:4.1f}s {e['peak_m']:5.2f}m {e['cones_view_peak_m']:5.2f}m "
-                  f"{e['slam_jump_m']:8.2f}m {e['plan_shift_m']:9.2f}m {e['lateral_steer']:9.1f} {e['steering_off_model'] * 100:8.0f}%")
+            print(
+                f"  {e['start_s']:10.1f} s {e['duration_s']:4.1f}s {e['peak_m']:5.2f}m {e['cones_view_peak_m']:5.2f}m "
+                f"{e['slam_jump_m']:8.2f}m {e['plan_shift_m']:9.2f}m {e['lateral_steer']:9.1f} {e['steering_off_model'] * 100:8.0f}%"
+            )
 
 
 def main():
@@ -144,7 +155,9 @@ def main():
         if not args.no_plots:
             plots.tracking_map(x["view"], os.path.join(out_dir, "tracking_map.png"))
             spans = [(e["t_bag"], e["t_bag"] + e["duration_s"], e["peak_m"]) for e in m["episodes"]]
-            plots.tracking_timeline(x["view"], x["phys"], x["jumps"], spans, x["steer"], os.path.join(out_dir, "tracking_timeline.png"))
+            plots.tracking_timeline(
+                x["view"], x["phys"], x["jumps"], spans, x["steer"], os.path.join(out_dir, "tracking_timeline.png")
+            )
             plots.steering_fit(x["ach"], x["predicted"], os.path.join(out_dir, "steering_fit.png"))
 
 

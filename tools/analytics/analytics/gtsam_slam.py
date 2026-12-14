@@ -24,11 +24,17 @@ class GtsamLandmarkSlam:
         try:
             import gtsam
         except ImportError as exc:
-            raise RuntimeError("GTSAM is missing; install tools/analytics/requirements-gtsam.txt in a virtual environment") from exc
+            raise RuntimeError(
+                "GTSAM is missing; install tools/analytics/requirements-gtsam.txt in a virtual environment"
+            ) from exc
         self.g = gtsam
         self.cfg = cfg
         self.graph_cfg = graph_cfg or GtsamConfig()
-        if self.graph_cfg.relinearize_threshold <= 0 or self.graph_cfg.relinearize_skip < 1 or self.graph_cfg.huber_k < 0:
+        if (
+            self.graph_cfg.relinearize_threshold <= 0
+            or self.graph_cfg.relinearize_skip < 1
+            or self.graph_cfg.huber_k < 0
+        ):
             raise ValueError("invalid GTSAM solver settings")
         if cfg.meas_sigma <= 0 or cfg.odom_floor_xy <= 0 or cfg.odom_floor_yaw <= 0:
             raise ValueError("measurement and odometry noise floors must be positive")
@@ -62,7 +68,9 @@ class GtsamLandmarkSlam:
         return self.mu[3:].reshape(-1, 2)
 
     def landmark_sigmas(self):
-        return np.array([np.sqrt(np.trace(self.isam.marginalCovariance(self.lkey(j)))) for j in range(self.n_landmarks)])
+        return np.array(
+            [np.sqrt(np.trace(self.isam.marginalCovariance(self.lkey(j)))) for j in range(self.n_landmarks)]
+        )
 
     def predict(self, delta):
         delta = np.asarray(delta, dtype=float)
@@ -142,8 +150,16 @@ class GtsamLandmarkSlam:
             # BetweenFactor residuals use the relative pose's local tangent frame.
             r = rotation(self.delta[2])
             q = r.T @ self.delta_cov @ r
-            q += np.diag([cfg.odom_floor_xy**2, cfg.odom_floor_xy**2, cfg.odom_floor_yaw**2]) if not np.any(q) else 0
-            graph.add(g.BetweenFactorPose2(self.xkey(self.pose_count - 1), key, g.Pose2(*self.delta), g.noiseModel.Gaussian.Covariance(q)))
+            q += (
+                np.diag([cfg.odom_floor_xy**2, cfg.odom_floor_xy**2, cfg.odom_floor_yaw**2])
+                if not np.any(q)
+                else 0
+            )
+            graph.add(
+                g.BetweenFactorPose2(
+                    self.xkey(self.pose_count - 1), key, g.Pose2(*self.delta), g.noiseModel.Gaussian.Covariance(q)
+                )
+            )
         if self.heading is not None:
             yaw, sigma = self.heading
             graph.add(g.PoseRotationPrior2D(key, g.Pose2(0, 0, yaw), g.noiseModel.Isotropic.Sigma(1, sigma)))
@@ -157,7 +173,9 @@ class GtsamLandmarkSlam:
 
         self.candidates = [c for c in self.candidates if t - c["t"] < cfg.candidate_timeout]
         for candidate in self.candidates:
-            candidate["world"] = np.mean([self.isam.calculateEstimatePose2(k).transformFrom(p) for k, p in candidate["obs"]], axis=0)
+            candidate["world"] = np.mean(
+                [self.isam.calculateEstimatePose2(k).transformFrom(p) for k, p in candidate["obs"]], axis=0
+            )
         occupied = list(self.landmarks())
         n_landmarks = self.n_landmarks
         touched = set()
@@ -165,7 +183,9 @@ class GtsamLandmarkSlam:
             if occupied and np.min(np.linalg.norm(np.asarray(occupied) - world[i], axis=1)) < cfg.new_min_dist:
                 continue
             self.unmatched += 1
-            eligible = [(np.linalg.norm(c["world"] - world[i]), j) for j, c in enumerate(self.candidates) if j not in touched]
+            eligible = [
+                (np.linalg.norm(c["world"] - world[i]), j) for j, c in enumerate(self.candidates) if j not in touched
+            ]
             distance, j = min(eligible, default=(np.inf, -1))
             if distance >= cfg.candidate_radius:
                 j = len(self.candidates)
@@ -176,7 +196,13 @@ class GtsamLandmarkSlam:
             c["t"] = t
             if len(c["obs"]) >= cfg.confirm_count:
                 lk = self.lkey(n_landmarks)
-                point = np.mean([predicted.transformFrom(p) if k == key else self.isam.calculateEstimatePose2(k).transformFrom(p) for k, p in c["obs"]], axis=0)
+                point = np.mean(
+                    [
+                        predicted.transformFrom(p) if k == key else self.isam.calculateEstimatePose2(k).transformFrom(p)
+                        for k, p in c["obs"]
+                    ],
+                    axis=0,
+                )
                 values.insert(lk, point)
                 for k, p in c["obs"]:
                     graph.add(self._measurement(k, lk, p))
@@ -190,7 +216,12 @@ class GtsamLandmarkSlam:
         # Finish the current nonlinear update without inserting measurements twice.
         self.isam.update()
         pose = self.isam.calculateEstimatePose2(key)
-        self.mu = np.r_[pose.x(), pose.y(), pose.theta(), *[self.isam.calculateEstimatePoint2(self.lkey(j)) for j in range(n_landmarks)]]
+        self.mu = np.r_[
+            pose.x(),
+            pose.y(),
+            pose.theta(),
+            *[self.isam.calculateEstimatePoint2(self.lkey(j)) for j in range(n_landmarks)],
+        ]
         r = rotation(pose.theta())
         self.pose_cov = r @ self.isam.marginalCovariance(key) @ r.T
         self.pose_count += 1
@@ -205,6 +236,11 @@ class GtsamLandmarkSlam:
         return np.array([[p.x(), p.y(), p.theta()] for p in poses]).reshape(-1, 3)
 
     def diagnostics(self):
-        return {"poses": self.pose_count, "factors": self.factor_count, "landmarks": self.n_landmarks,
-                "matched": self.matched, "unmatched": self.unmatched,
-                "association": "greedy Mahalanobis gate with conservative marginal covariance bound"}
+        return {
+            "poses": self.pose_count,
+            "factors": self.factor_count,
+            "landmarks": self.n_landmarks,
+            "matched": self.matched,
+            "unmatched": self.unmatched,
+            "association": "greedy Mahalanobis gate with conservative marginal covariance bound",
+        }

@@ -114,7 +114,9 @@ def spread(wx, wy, labels, t, pass_gap=2.0, min_obs=3):
     }
 
 
-def compare_sources(cones, sources, reference="slam", model=LidarModel(), max_range=12.0, eps=0.5, common_coverage=False):
+def compare_sources(
+    cones, sources, reference="slam", model=LidarModel(), max_range=12.0, eps=0.5, common_coverage=False
+):
     """cone spread per pose source"""
     near = cones.subset(cones.range < max_range)
     ref = sources.get(reference) or next(iter(sources.values()))
@@ -129,9 +131,13 @@ def compare_sources(cones, sources, reference="slam", model=LidarModel(), max_ra
             common &= covered
     for name, (px, py, pvalid) in projections.items():
         keep = common & pvalid
-        out[name] = {"description": sources[name].description, **spread(px[keep], py[keep], labels[keep], near.t[keep]),
-                     "detections_scored": int(keep.sum()), "coverage_fraction": float(keep.mean()) if len(keep) else None,
-                     "association_reference": reference}
+        out[name] = {
+            "description": sources[name].description,
+            **spread(px[keep], py[keep], labels[keep], near.t[keep]),
+            "detections_scored": int(keep.sum()),
+            "coverage_fraction": float(keep.mean()) if len(keep) else None,
+            "association_reference": reference,
+        }
     return out, (wx, wy, labels, valid)
 
 
@@ -194,7 +200,9 @@ def fit_lidar_model(cones, pose, labels_from, max_range=12.0, min_speed=1.0, eps
 
     names = ["dt", "bias", "dyaw"]
     f = _objective(c, pose, labels, names, {"deskew": False})
-    best = minimize(f, np.zeros(len(names)), method="Nelder-Mead", options={"xatol": 1e-4, "fatol": 1e-7, "maxiter": 4000})
+    best = minimize(
+        f, np.zeros(len(names)), method="Nelder-Mead", options={"xatol": 1e-4, "fatol": 1e-7, "maxiter": 4000}
+    )
     m = LidarModel(deskew=False, **dict(zip(names, best.x)))
     results["fitted"] = {"rms_m": rms(m), **asdict(m)}
 
@@ -203,7 +211,9 @@ def fit_lidar_model(cones, pose, labels_from, max_range=12.0, min_speed=1.0, eps
     for direction in (-1, 1):
         for phase in np.linspace(0, 2 * np.pi, 4, endpoint=False):
             f = _objective(c, pose, labels, names, {"deskew": True, "direction": direction})
-            r = minimize(f, [0, phase, 0, 0], method="Nelder-Mead", options={"xatol": 1e-4, "fatol": 1e-7, "maxiter": 4000})
+            r = minimize(
+                f, [0, phase, 0, 0], method="Nelder-Mead", options={"xatol": 1e-4, "fatol": 1e-7, "maxiter": 4000}
+            )
             if r.fun < best_v:
                 best_v = r.fun
                 best_m = LidarModel(deskew=True, direction=direction, **dict(zip(names, r.x)))

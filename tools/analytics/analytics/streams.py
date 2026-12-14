@@ -3,7 +3,17 @@
 import numpy as np
 
 # streams with one row per point, not per message
-PER_POINT = {"lidar_cones", "midline", "slam_map", "rec_slam_map", "landmark_map", "blue_bounds", "yellow_bounds", "rec_blue_bounds", "rec_yellow_bounds"}
+PER_POINT = {
+    "lidar_cones",
+    "midline",
+    "slam_map",
+    "rec_slam_map",
+    "landmark_map",
+    "blue_bounds",
+    "yellow_bounds",
+    "rec_blue_bounds",
+    "rec_yellow_bounds",
+}
 
 
 def stream_timing(stream, gap_threshold=0.25):

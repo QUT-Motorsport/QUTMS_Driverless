@@ -6,11 +6,11 @@
 """
 
 import argparse
+from dataclasses import asdict
+from importlib.metadata import version
 import json
 import os
 import sys
-from dataclasses import asdict
-from importlib.metadata import version
 
 import numpy as np
 
@@ -56,9 +56,11 @@ def compare(path, cfg, out_root, plots_on=True, odom_source="ins", backend="ekf"
     gate = None
     if data.has("sbg_ekf_nav"):
         nav = data.streams["sbg_ekf_nav"]
-        gate = landmark_slam.heading_gate(nav["t"], nav["gps1_hdt_used"].astype(bool) & nav["heading_valid"].astype(bool), cfg.heading_max_age)
+        gate = landmark_slam.heading_gate(
+            nav["t"], nav["gps1_hdt_used"].astype(bool) & nav["heading_valid"].astype(bool), cfg.heading_max_age
+        )
     results, corr = {}, {}
-    for engine in (("ekf", "gtsam") if backend == "both" else (backend,)):
+    for engine in ("ekf", "gtsam") if backend == "both" else (backend,):
         name = "landmark" if engine == "ekf" else "gtsam"
         print(f"running {engine}: {os.path.basename(path)}", flush=True)
         res = landmark_slam.run(cones, odom, cfg, heading_ok=gate, backend=engine, graph_cfg=graph_cfg)
@@ -74,22 +76,48 @@ def compare(path, cfg, out_root, plots_on=True, odom_source="ins", backend="ekf"
     if "slam" in out:
         out["slam"]["odometry_source"] = "ekf_tf"
     for name, res in results.items():
-        out[name].update(odometry_source=odom_source, landmarks_in_map=len(res.landmarks),
-                         heading_prior_frames=int(gate(res.t).sum()) if gate is not None and cfg.heading_sigma > 0 else 0,
-                         update_ms=float(res.update_ms.mean()), update_p99_ms=float(np.percentile(res.update_ms, 99)),
-                         update_max_ms=float(res.update_ms.max()), diagnostics=res.diagnostics)
+        out[name].update(
+            odometry_source=odom_source,
+            landmarks_in_map=len(res.landmarks),
+            heading_prior_frames=int(gate(res.t).sum()) if gate is not None and cfg.heading_sigma > 0 else 0,
+            update_ms=float(res.update_ms.mean()),
+            update_p99_ms=float(np.percentile(res.update_ms, 99)),
+            update_max_ms=float(res.update_ms.max()),
+            diagnostics=res.diagnostics,
+        )
 
     stem = os.path.splitext(os.path.basename(path.rstrip("/")))[0]
     out_dir = os.path.join(out_root or os.path.join(os.path.dirname(os.path.abspath(path)), "reports"), stem)
     os.makedirs(out_dir, exist_ok=True)
     for name, res in results.items():
-        arrays = dict(t=res.t, online_pose=res.pose, correction=res.correction, landmarks=res.landmarks,
-                      landmark_sigma=res.landmark_sigma, update_ms=res.update_ms)
+        arrays = dict(
+            t=res.t,
+            online_pose=res.pose,
+            correction=res.correction,
+            landmarks=res.landmarks,
+            landmark_sigma=res.landmark_sigma,
+            update_ms=res.update_ms,
+        )
         if res.optimised_pose is not None:
             arrays["optimised_pose"] = res.optimised_pose
         np.savez_compressed(os.path.join(out_dir, f"{name}_estimates.npz"), **arrays)
     with open(os.path.join(out_dir, "slam_ab.json"), "w") as f:
-        json.dump({"metric_version": 2, "bag": os.path.abspath(path), "comparison_type": "same_odometry" if odom_source == "ekf_tf" else "different_odometry_pipelines", "interpretation": "online corrections and cone consistency; no absolute positioning ground truth; heading prior reuses correlated odometry; optimised_pose uses future observations and is not scored as online output", "config": vars(cfg), "backend": backend, "gtsam_version": version("gtsam") if "gtsam" in results else None, "gtsam_config": asdict(graph_cfg or GtsamConfig()), "results": out}, f, indent=2, default=float)
+        json.dump(
+            {
+                "metric_version": 2,
+                "bag": os.path.abspath(path),
+                "comparison_type": "same_odometry" if odom_source == "ekf_tf" else "different_odometry_pipelines",
+                "interpretation": "online corrections and cone consistency; no absolute positioning ground truth; heading prior reuses correlated odometry; optimised_pose uses future observations and is not scored as online output",
+                "config": vars(cfg),
+                "backend": backend,
+                "gtsam_version": version("gtsam") if "gtsam" in results else None,
+                "gtsam_config": asdict(graph_cfg or GtsamConfig()),
+                "results": out,
+            },
+            f,
+            indent=2,
+            default=float,
+        )
     if plots_on:
         plots.trajectories(
             {k: sources[k] for k in ("ins", "slam", "landmark", "gtsam") if k in sources},
@@ -119,7 +147,12 @@ def main():
     p.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="landmark slam setting")
     p.add_argument("--out", help="output folder")
     p.add_argument("--no-plots", action="store_true")
-    p.add_argument("--odom", choices=["ins", "ekf_tf"], default="ins", help="landmark odometry; ekf_tf matches the recorded toolbox input")
+    p.add_argument(
+        "--odom",
+        choices=["ins", "ekf_tf"],
+        default="ins",
+        help="landmark odometry; ekf_tf matches the recorded toolbox input",
+    )
     p.add_argument("--backend", choices=["ekf", "gtsam", "both"], default="ekf")
     p.add_argument("--huber-k", type=float, default=0.0, help="GTSAM measurement robust loss; zero disables")
     args = p.parse_args()

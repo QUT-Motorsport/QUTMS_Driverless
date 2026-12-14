@@ -12,11 +12,11 @@ import sys
 import time
 
 import numpy as np
+from tf2_ros import TransformBroadcaster
 
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
-from tf2_ros import TransformBroadcaster
 
 from ackermann_msgs.msg import AckermannDriveStamped
 from driverless_msgs.msg import Cone, ConeDetectionStamped
@@ -92,7 +92,10 @@ class CarSim(Node):
         return rclpy.time.Time(seconds=sec, nanoseconds=int((self.t - sec) * 1e9)).to_msg()
 
     def step(self):
-        v = float(np.interp(self.travelled, self.profile_s, self.profile_v, right=0.0)) * self.get_parameter("speed_scale").value
+        v = (
+            float(np.interp(self.travelled, self.profile_s, self.profile_v, right=0.0))
+            * self.get_parameter("speed_scale").value
+        )
         if not self.released:
             v = 0.0
         kappa = self.actuator.step(self.t, self.command, DT)

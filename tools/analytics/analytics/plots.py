@@ -48,8 +48,14 @@ def _save(fig, path):
 
 def _shade_stalls(ax, stalls, t0):
     for i, s in enumerate(stalls):
-        ax.axvspan(s["start"] - t0, s["start"] - t0 + s["duration"], color=MUTED, alpha=0.25, lw=0,
-                   label="system stall" if i == 0 else None)
+        ax.axvspan(
+            s["start"] - t0,
+            s["start"] - t0 + s["duration"],
+            color=MUTED,
+            alpha=0.25,
+            lw=0,
+            label="system stall" if i == 0 else None,
+        )
 
 
 def _aligned(src, ref):
@@ -75,8 +81,14 @@ def trajectories(sources, cone_xy, path):
     ax.set_ylabel("y (m)")
     ax.set_title("Trajectory by pose source")
     ax.legend(loc="best")
-    ax.text(0, -0.1, "Each source is aligned to SLAM at its first pose, so divergence shows disagreement.",
-            transform=ax.transAxes, color=TEXT_2, fontsize=8)
+    ax.text(
+        0,
+        -0.1,
+        "Each source is aligned to SLAM at its first pose, so divergence shows disagreement.",
+        transform=ax.transAxes,
+        color=TEXT_2,
+        fontsize=8,
+    )
     return _save(fig, path)
 
 
@@ -238,7 +250,9 @@ def margin_map(m, cones, events, path):
     ax.scatter(cones[:, 0], cones[:, 1], s=12, color=MUTED, label="cones (landmark map)", zorder=1)
     margin = np.fmin(m["left"], m["right"])
     ok = ~np.isnan(margin)
-    sc = ax.scatter(m["x"][ok], m["y"][ok], c=np.clip(margin[ok], -0.3, 1.0), cmap="RdYlBu", vmin=-0.3, vmax=1.0, s=5, zorder=2)
+    sc = ax.scatter(
+        m["x"][ok], m["y"][ok], c=np.clip(margin[ok], -0.3, 1.0), cmap="RdYlBu", vmin=-0.3, vmax=1.0, s=5, zorder=2
+    )
     fig.colorbar(sc, ax=ax, label="margin to nearest cone (m)")
     for k, e in enumerate(events):
         ax.annotate(str(k + 1), (m["x"][e["i"]], m["y"][e["i"]]), color=TEXT, fontsize=8, fontweight="bold", zorder=3)
