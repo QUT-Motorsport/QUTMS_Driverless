@@ -35,7 +35,13 @@ def analyse(path, threshold, window):
     src = pose_sources(d)
     cones = cone_map.load_cones(d)
     nav = d.streams["sbg_ekf_nav"]
-    res = landmark_slam.run(cones, src["ins"], heading_ok=landmark_slam.heading_gate(nav["t"], nav["gps1_hdt_used"].astype(bool) & nav["heading_valid"].astype(bool)))
+    res = landmark_slam.run(
+        cones,
+        src["ins"],
+        heading_ok=landmark_slam.heading_gate(
+            nav["t"], nav["gps1_hdt_used"].astype(bool) & nav["heading_valid"].astype(bool)
+        ),
+    )
     pose = res.pose_source(src["ins"])
     m = limits.margins(pose, res.landmarks)
     moving = m["speed"] > 0.8
@@ -51,7 +57,11 @@ def analyse(path, threshold, window):
     jumps = slam.correction(d) if "slam" in src else {}
     jump_t = jumps["t"][1:] if jumps else np.zeros(0)
     jump = np.hypot(np.diff(jumps["dx"]), np.diff(jumps["dy"])) if jumps else np.zeros(0)
-    shifts = tr.plan_shifts(tr.Plans(d), src["slam"]) if "slam" in src and d.has("midline") else {"t": np.zeros(0), "shift": np.zeros(0)}
+    shifts = (
+        tr.plan_shifts(tr.Plans(d), src["slam"])
+        if "slam" in src and d.has("midline")
+        else {"t": np.zeros(0), "shift": np.zeros(0)}
+    )
 
     evs = limits.events(m, threshold)
     for e in evs:
@@ -82,19 +92,29 @@ def analyse(path, threshold, window):
 def print_bag(name, r, threshold):
     s = r["steering_model"]
     print(f"\n=== {name}")
-    print(f"  steering: delay {s['delay'] * 1e3:.0f} ms, rate {s['rate']:.0f} u/s, slack {s['slack']:.1f}, centre {s['centre']:+.1f}, R2 {s['r2']:.2f}")
-    print(f"  margin to cones: p10 {r['margin_p10_m']:+.2f} m, min {r['margin_min_m']:+.2f} m, within {threshold} m {r['time_within_threshold'] * 100:.1f}% "
-          f"of the time, over the line {r['time_over_line'] * 100:.1f}%")
+    print(
+        f"  steering: delay {s['delay'] * 1e3:.0f} ms, rate {s['rate']:.0f} u/s, slack {s['slack']:.1f}, centre {s['centre']:+.1f}, R2 {s['r2']:.2f}"
+    )
+    print(
+        f"  margin to cones: p10 {r['margin_p10_m']:+.2f} m, min {r['margin_min_m']:+.2f} m, within {threshold} m {r['time_within_threshold'] * 100:.1f}% "
+        f"of the time, over the line {r['time_over_line'] * 100:.1f}%"
+    )
     if r["nearest_cone_right"] is not None:
-        print(f"  nearest cone on the right {r['nearest_cone_right'] * 100:.0f}% of the time, right margin minus left median {r['right_minus_left_median_m']:+.2f} m")
+        print(
+            f"  nearest cone on the right {r['nearest_cone_right'] * 100:.0f}% of the time, right margin minus left median {r['right_minus_left_median_m']:+.2f} m"
+        )
     if r["events"]:
-        print(f"  {'#':>3s} {'at':>7s} {'side':>5s} {'margin':>7s} | margin lost to: {'centre':>7s} {'delay':>6s} {'slack':>6s} | "
-              f"{'slam jump':>9s} {'plan shift':>10s} {'max cmd':>7s} {'model err':>9s}")
+        print(
+            f"  {'#':>3s} {'at':>7s} {'side':>5s} {'margin':>7s} | margin lost to: {'centre':>7s} {'delay':>6s} {'slack':>6s} | "
+            f"{'slam jump':>9s} {'plan shift':>10s} {'max cmd':>7s} {'model err':>9s}"
+        )
         for k, e in enumerate(r["events"]):
             if "centre_m" not in e:
                 continue
-            print(f"  {k + 1:3d} {e['start_s']:6.1f}s {e['side']:>5s} {e['margin']:+6.2f}m | {'':15s} {e['centre_m']:+6.2f}m {e['delay_m']:+5.2f}m "
-                  f"{e['slack_m']:+5.2f}m | {e['slam_jump_m']:8.2f}m {e['plan_shift_m']:9.2f}m {e['max_command']:7.0f} {e['model_error_m']:8.2f}m")
+            print(
+                f"  {k + 1:3d} {e['start_s']:6.1f}s {e['side']:>5s} {e['margin']:+6.2f}m | {'':15s} {e['centre_m']:+6.2f}m {e['delay_m']:+5.2f}m "
+                f"{e['slack_m']:+5.2f}m | {e['slam_jump_m']:8.2f}m {e['plan_shift_m']:9.2f}m {e['max_command']:7.0f} {e['model_error_m']:8.2f}m"
+            )
 
 
 def main():

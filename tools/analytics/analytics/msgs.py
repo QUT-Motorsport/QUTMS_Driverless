@@ -184,7 +184,13 @@ def tf_streams(prefix=""):
             name = TF_STREAMS.get((tr.header.frame_id, tr.child_frame_id))
             if name:
                 p = tr.transform.translation
-                yield prefix + name, {"t": stamp(tr.header), "t_rx": t_rx, "x": p.x, "y": p.y, "yaw": quat_yaw(tr.transform.rotation)}
+                yield prefix + name, {
+                    "t": stamp(tr.header),
+                    "t_rx": t_rx,
+                    "x": p.x,
+                    "y": p.y,
+                    "yaw": quat_yaw(tr.transform.rotation),
+                }
 
     return convert
 

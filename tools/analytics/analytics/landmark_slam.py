@@ -317,7 +317,14 @@ def heading_gate(t, used, max_age=1.0):
     return gate
 
 
-def run(cones: Cones, odom: PoseSource, cfg: LandmarkSlamConfig = LandmarkSlamConfig(), snapshot_period=0.5, heading_ok=None, toolbox: PoseSource = None):
+def run(
+    cones: Cones,
+    odom: PoseSource,
+    cfg: LandmarkSlamConfig = LandmarkSlamConfig(),
+    snapshot_period=0.5,
+    heading_ok=None,
+    toolbox: PoseSource = None,
+):
     """run slam over a bag, heading_ok says when to use the ins heading, toolbox anchors the map"""
     frame_t, inverse = np.unique(cones.t, return_inverse=True)
     use_heading = heading_ok(frame_t) if heading_ok else np.full(len(frame_t), False)

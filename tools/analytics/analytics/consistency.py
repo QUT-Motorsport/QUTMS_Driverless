@@ -39,8 +39,18 @@ def crossings(path, x, y, yaw):
     return v[np.r_[True, np.diff(v) > 0.05]] if len(v) else v
 
 
-def corridor(pose: PoseSource, maps: Maps, dt=0.1, reach=6.0, alongside=1.2,
-             min_cones=3, min_speed=0.5, boundaries=None, motion=None, half_width=HALF_WIDTH):
+def corridor(
+    pose: PoseSource,
+    maps: Maps,
+    dt=0.1,
+    reach=6.0,
+    alongside=1.2,
+    min_cones=3,
+    min_speed=0.5,
+    boundaries=None,
+    motion=None,
+    half_width=HALF_WIDTH,
+):
     """planned corridor and nearby cone coverage"""
     t = np.arange(pose.t[0], pose.t[-1], dt)
     x, y, yaw, valid = pose.at(t)
@@ -84,8 +94,17 @@ def corridor(pose: PoseSource, maps: Maps, dt=0.1, reach=6.0, alongside=1.2,
         outside[i] = float(not (lower <= 0 <= upper))
         margin[i] = min(upper, -lower) - half_width
         reason[i] = "scored"
-    return {"t": t, "x": x, "y": y, "moving": moving, "outside": outside, "margin": margin,
-            "cones_both_sides": cone_sides, "nearby_cone_clearance": cone_clearance, "reason": reason}
+    return {
+        "t": t,
+        "x": x,
+        "y": y,
+        "moving": moving,
+        "outside": outside,
+        "margin": margin,
+        "cones_both_sides": cone_sides,
+        "nearby_cone_clearance": cone_clearance,
+        "reason": reason,
+    }
 
 
 def summary(c):

@@ -5,8 +5,8 @@ import math
 import os
 
 import numpy as np
-
 import rosbag2_py
+
 from rclpy.serialization import deserialize_message
 from rosidl_runtime_py.utilities import get_message
 
@@ -73,7 +73,12 @@ def read_bag(path, topics=None):
         if topic == "/tf_static":
             for tr in msg.transforms:
                 p = tr.transform.translation
-                data.static_tf[(tr.header.frame_id, tr.child_frame_id)] = (p.x, p.y, p.z, quat_yaw(tr.transform.rotation))
+                data.static_tf[(tr.header.frame_id, tr.child_frame_id)] = (
+                    p.x,
+                    p.y,
+                    p.z,
+                    quat_yaw(tr.transform.rotation),
+                )
             continue
         for stream, row in CONVERTERS[topic](msg, t_rx):
             rows.setdefault(stream, []).append(row)

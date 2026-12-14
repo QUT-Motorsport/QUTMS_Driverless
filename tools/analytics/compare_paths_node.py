@@ -8,11 +8,12 @@ import math
 import os
 import sys
 
+from tf2_ros import Buffer, TransformException, TransformListener
+
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.time import Time
-from tf2_ros import Buffer, TransformException, TransformListener
 
 from geometry_msgs.msg import PoseStamped, Vector3Stamped
 from nav_msgs.msg import Path
@@ -81,7 +82,10 @@ class ComparePaths(Node):
             if pose is None:
                 continue
             path = self.paths[name]
-            if not path or math.hypot(pose[0] - path[-1][0], pose[1] - path[-1][1]) > self.get_parameter("min_step").value:
+            if (
+                not path
+                or math.hypot(pose[0] - path[-1][0], pose[1] - path[-1][1]) > self.get_parameter("min_step").value
+            ):
                 path.append(pose)
             self.pose_pubs[name].publish(self.pose_msg(pose, now))
         if poses["original"] and toolbox:

@@ -15,8 +15,12 @@ ICONS = {checks.ERROR: "❌", checks.WARN: "⚠️", checks.INFO: "ℹ️", chec
 def analyse(data, fit=True, configs=None):
     """run all analyses"""
     sources = pose_sources(data)
-    m = {"metric_version": 2, "bag": data.path, "duration": data.duration,
-         "interpretation": "sensor agreement and map consistency; no absolute position ground truth"}
+    m = {
+        "metric_version": 2,
+        "bag": data.path,
+        "duration": data.duration,
+        "interpretation": "sensor agreement and map consistency; no absolute position ground truth",
+    }
     extras = {"sources": sources}
 
     m["timing"] = streams.timing_report(data)
@@ -27,7 +31,9 @@ def analyse(data, fit=True, configs=None):
     m["heading"] = sbg.heading_consistency(data)
     m["velocity"] = sbg.velocity_consistency(data)
     m["imu"] = sbg.imu_stationary(data)
-    baud = checks._get(configs or {}, "sbg", "sbg_driver_node", "ros__parameters", "uartConf", "baudRate", default=115200)
+    baud = checks._get(
+        configs or {}, "sbg", "sbg_driver_node", "ros__parameters", "uartConf", "baudRate", default=115200
+    )
     m["sbg_link"] = sbg.link_load(data, baud)
 
     corr = slam.correction(data)
@@ -38,7 +44,9 @@ def analyse(data, fit=True, configs=None):
     cones = cone_map.load_cones(data)
     if cones is not None and sources:
         reference = "ins" if "ins" in sources else next(iter(sources))
-        m["cone_map"], (wx, wy, labels, valid) = cone_map.compare_sources(cones, sources, reference, common_coverage=True)
+        m["cone_map"], (wx, wy, labels, valid) = cone_map.compare_sources(
+            cones, sources, reference, common_coverage=True
+        )
         extras["cone_xy"] = cone_map.cone_map(wx[valid], wy[valid], labels[valid])
         near = cones.subset(cones.range < 12.0)
         extras["projections"] = {}
@@ -65,9 +73,13 @@ def write(m, extras, data, out_dir, make_plots=True):
     if make_plots:
         src = extras["sources"]
         if src:
-            figures["Trajectories"] = plots.trajectories(src, extras.get("cone_xy"), os.path.join(out_dir, "trajectories.png"))
+            figures["Trajectories"] = plots.trajectories(
+                src, extras.get("cone_xy"), os.path.join(out_dir, "trajectories.png")
+            )
         if extras.get("projections"):
-            figures["Cone map by pose source"] = plots.cone_maps(extras["projections"], os.path.join(out_dir, "cone_maps.png"))
+            figures["Cone map by pose source"] = plots.cone_maps(
+                extras["projections"], os.path.join(out_dir, "cone_maps.png")
+            )
         if "slam_correction" in extras:
             figures["SLAM correction"] = plots.slam_correction(
                 extras["slam_correction"], m["stalls"], os.path.join(out_dir, "slam_correction.png")
@@ -87,9 +99,17 @@ def write(m, extras, data, out_dir, make_plots=True):
         if x["suggestion"]:
             lines.append(f"  *Suggestion:* {x['suggestion']}")
     if m.get("cone_map"):
-        lines += ["", "## Cone map consistency", "", "| Source | Within a pass | Whole bag | Cones |", "|---|---|---|---|"]
+        lines += [
+            "",
+            "## Cone map consistency",
+            "",
+            "| Source | Within a pass | Whole bag | Cones |",
+            "|---|---|---|---|",
+        ]
         for name, c in m["cone_map"].items():
-            lines.append(f"| {c['description']} | {_fmt(c['local_m'], ' cm', 100, 1)} | {_fmt(c['global_m'], ' cm', 100, 1)} | {c['cones']} |")
+            lines.append(
+                f"| {c['description']} | {_fmt(c['local_m'], ' cm', 100, 1)} | {_fmt(c['global_m'], ' cm', 100, 1)} | {c['cones']} |"
+            )
     if m.get("lidar_fit"):
         fit = m["lidar_fit"]
         lines += [
@@ -108,7 +128,13 @@ def write(m, extras, data, out_dir, make_plots=True):
                 f"| {k} | {_fmt(r['rms_m'], ' cm', 100, 1)} | {_fmt(r['dt'], ' ms', 1e3, 0)} | "
                 f"{_fmt(r['bias'], ' cm', 100, 1)} | {_fmt(np.degrees(r['dyaw']), '°')} | {deskew} |"
             )
-    lines += ["", "## Stream timing", "", "| Stream | Rate | Median gap | Max gap | Latency (median) |", "|---|---|---|---|---|"]
+    lines += [
+        "",
+        "## Stream timing",
+        "",
+        "| Stream | Rate | Median gap | Max gap | Latency (median) |",
+        "|---|---|---|---|---|",
+    ]
     for name, t in m["timing"].items():
         lines.append(
             f"| {name} | {t['rate_hz']:.1f} Hz | {t['dt_median_ms']:.0f} ms | {t['dt_max_ms']:.0f} ms | "

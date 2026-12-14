@@ -36,7 +36,9 @@ def commit_after(repo, ref, when):
 def controller_error(repo, commit, data):
     """how well a commit's controller reproduces the recorded steering on big turns"""
     try:
-        p = yaml.safe_load(_git(repo, "show", f"{commit}:{FILES['control']}"))["vel_to_ackermann_node"]["ros__parameters"]
+        p = yaml.safe_load(_git(repo, "show", f"{commit}:{FILES['control']}"))["vel_to_ackermann_node"][
+            "ros__parameters"
+        ]
         node = _git(repo, "show", f"{commit}:src/control/controllers/controllers/node_vel_to_ackermann.py")
     except (subprocess.CalledProcessError, KeyError, TypeError):
         return None
@@ -66,7 +68,11 @@ def load(repo, ref, when, data=None):
         if all(v is not None for v in scores.values()):
             commit = min(scores, key=scores.get)
             check = scores[commit]
-    out = {"commit": commit[:8], "commit_date": _git(repo, "log", "-1", "--format=%ad", "--date=short", commit), "ref": ref}
+    out = {
+        "commit": commit[:8],
+        "commit_date": _git(repo, "log", "-1", "--format=%ad", "--date=short", commit),
+        "ref": ref,
+    }
     for key, path in FILES.items():
         try:
             out[key] = yaml.safe_load(_git(repo, "show", f"{commit}:{path}"))

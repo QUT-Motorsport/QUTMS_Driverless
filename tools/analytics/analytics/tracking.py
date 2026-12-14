@@ -29,7 +29,9 @@ class ControlConfig:
         base = "src/control/controllers/"
 
         def show(path):
-            return subprocess.run(["git", "-C", repo, "show", f"{ref}:{base}{path}"], capture_output=True, text=True, check=True).stdout
+            return subprocess.run(
+                ["git", "-C", repo, "show", f"{ref}:{base}{path}"], capture_output=True, text=True, check=True
+            ).stdout
 
         p = yaml.safe_load(show("config/control.yaml"))["vel_to_ackermann_node"]["ros__parameters"]
         node = show("controllers/node_vel_to_ackermann.py")
@@ -155,7 +157,12 @@ def reconstruct_command(data, view, cfg: ControlConfig):
     return {
         "source": cfg.source,
         "repo_r2": r2(cfg.output_sign * (geo * cfg.Kp + dist)),
-        "fitted": {"turn_gain": float(coef[0]), "lateral_gain": float(coef[1]), "offset": float(coef[2]), "r2": r2(fitted)},
+        "fitted": {
+            "turn_gain": float(coef[0]),
+            "lateral_gain": float(coef[1]),
+            "offset": float(coef[2]),
+            "r2": r2(fitted),
+        },
         "fitted_error_median": float(np.median(np.abs(y - fitted))),
         "turn_part": coef[0] * geo,
         "lateral_part": coef[1] * lat,

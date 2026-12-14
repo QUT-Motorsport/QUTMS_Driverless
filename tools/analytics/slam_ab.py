@@ -58,7 +58,9 @@ def compare(path, cfg, out_root, plots_on=True, odom_source="ins", dual_cfg=None
     gate = None
     if data.has("sbg_ekf_nav"):
         nav = data.streams["sbg_ekf_nav"]
-        gate = landmark_slam.heading_gate(nav["t"], nav["gps1_hdt_used"].astype(bool) & nav["heading_valid"].astype(bool), cfg.heading_max_age)
+        gate = landmark_slam.heading_gate(
+            nav["t"], nav["gps1_hdt_used"].astype(bool) & nav["heading_valid"].astype(bool), cfg.heading_max_age
+        )
     res = landmark_slam.run(cones, odom, cfg, heading_ok=gate)
     sources["landmark"] = res.pose_source(odom)
 
@@ -78,17 +80,36 @@ def compare(path, cfg, out_root, plots_on=True, odom_source="ins", dual_cfg=None
     if "slam" in out:
         out["slam"]["odometry_source"] = "ekf_tf"
     out["landmark"]["landmarks_in_map"] = len(res.landmarks)
-    out["landmark"]["heading_prior_frames"] = int(gate(res.t).sum()) if gate is not None and cfg.heading_sigma > 0 else 0
+    out["landmark"]["heading_prior_frames"] = (
+        int(gate(res.t).sum()) if gate is not None and cfg.heading_sigma > 0 else 0
+    )
     out["landmark"]["update_ms"] = float(res.update_ms.mean())
     if dual is not None:
-        out["dual"].update(odometry_source=odom_source, landmarks_in_map=len(dual.landmarks), update_ms=float(dual.update_ms.mean()),
-                           **{f"anchor_{k}": v for k, v in dual.anchor.items()})
+        out["dual"].update(
+            odometry_source=odom_source,
+            landmarks_in_map=len(dual.landmarks),
+            update_ms=float(dual.update_ms.mean()),
+            **{f"anchor_{k}": v for k, v in dual.anchor.items()},
+        )
 
     stem = os.path.splitext(os.path.basename(path.rstrip("/")))[0]
     out_dir = os.path.join(out_root or os.path.join(os.path.dirname(os.path.abspath(path)), "reports"), stem)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "slam_ab.json"), "w") as f:
-        json.dump({"metric_version": 2, "bag": os.path.abspath(path), "comparison_type": "same_odometry" if odom_source == "ekf_tf" else "different_odometry_pipelines", "interpretation": "corrections and cone consistency; no absolute positioning ground truth; heading prior reuses correlated odometry", "config": vars(cfg), "dual_config": vars(dual_cfg) if dual_cfg else None, "results": out}, f, indent=2, default=float)
+        json.dump(
+            {
+                "metric_version": 2,
+                "bag": os.path.abspath(path),
+                "comparison_type": "same_odometry" if odom_source == "ekf_tf" else "different_odometry_pipelines",
+                "interpretation": "corrections and cone consistency; no absolute positioning ground truth; heading prior reuses correlated odometry",
+                "config": vars(cfg),
+                "dual_config": vars(dual_cfg) if dual_cfg else None,
+                "results": out,
+            },
+            f,
+            indent=2,
+            default=float,
+        )
     if plots_on:
         plots.trajectories(
             {k: sources[k] for k in ("ins", *NAMES) if k in sources},
@@ -119,13 +140,20 @@ def main():
     p.add_argument("--no-plots", action="store_true")
     p.add_argument("--dual-set", action="append", default=[], metavar="NAME=VALUE", help="dual setting on top of --set")
     p.add_argument("--no-dual", action="store_true")
-    p.add_argument("--odom", choices=["ins", "ekf_tf"], default="ins", help="landmark odometry; ekf_tf matches the recorded toolbox input")
+    p.add_argument(
+        "--odom",
+        choices=["ins", "ekf_tf"],
+        default="ins",
+        help="landmark odometry; ekf_tf matches the recorded toolbox input",
+    )
     args = p.parse_args()
     overrides = dict(s.split("=", 1) for s in args.set)
     cfg = landmark_slam.LandmarkSlamConfig.from_overrides(overrides)
     dual_cfg = None
     if not args.no_dual:
-        dual_cfg = landmark_slam.LandmarkSlamConfig.from_overrides({"anchor_sigma_xy": 0.5, **overrides, **dict(s.split("=", 1) for s in args.dual_set)})
+        dual_cfg = landmark_slam.LandmarkSlamConfig.from_overrides(
+            {"anchor_sigma_xy": 0.5, **overrides, **dict(s.split("=", 1) for s in args.dual_set)}
+        )
 
     results = {}
     for bag in dict.fromkeys(os.path.abspath(b) for b in args.bags):

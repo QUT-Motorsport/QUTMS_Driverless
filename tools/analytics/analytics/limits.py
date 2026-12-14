@@ -43,7 +43,9 @@ def events(m, threshold=0.2, min_gap=2.0, min_speed=0.8):
             out.append({"i": i, "t": m["t"][i], "t_end": m["t"][i], "margin": float(margin[i]), "side": side})
     for e in out:
         i = e["i"]
-        e["side"] = "right" if np.nan_to_num(m["right"][i], nan=np.inf) <= np.nan_to_num(m["left"][i], nan=np.inf) else "left"
+        e["side"] = (
+            "right" if np.nan_to_num(m["right"][i], nan=np.inf) <= np.nan_to_num(m["left"][i], nan=np.inf) else "left"
+        )
     return out
 
 

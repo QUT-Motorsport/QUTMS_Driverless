@@ -26,8 +26,10 @@ def circuit(n=600, radius=20.0, yaw_bias=0.0):
     odom = PoseSource("odom", "", t, ox, oy, yaw)
     truth = PoseSource("truth", "", t, *true)
     ang = np.linspace(0, 2 * np.pi, 24, endpoint=False)
-    cones = np.r_[np.c_[(radius - 2) * np.sin(ang), radius - (radius - 2) * np.cos(ang)],
-                  np.c_[(radius + 2) * np.sin(ang), radius - (radius + 2) * np.cos(ang)]]
+    cones = np.r_[
+        np.c_[(radius - 2) * np.sin(ang), radius - (radius - 2) * np.cos(ang)],
+        np.c_[(radius + 2) * np.sin(ang), radius - (radius + 2) * np.cos(ang)],
+    ]
     ct, cx, cy = [], [], []
     for k in range(n):
         x, y, th = true[0][k], true[1][k], true[2][k]
@@ -69,7 +71,12 @@ class Anchor(unittest.TestCase):
         cones, odom, truth = circuit(yaw_bias=0.004)
         base = LandmarkSlamConfig(heading_sigma=0, odom_yaw_per_m=np.radians(0.02))
         drift = final_error(run(cones, odom, base), truth)
-        dual = run(cones, odom, LandmarkSlamConfig(heading_sigma=0, odom_yaw_per_m=np.radians(0.02), anchor_sigma_xy=0.5), toolbox=truth)
+        dual = run(
+            cones,
+            odom,
+            LandmarkSlamConfig(heading_sigma=0, odom_yaw_per_m=np.radians(0.02), anchor_sigma_xy=0.5),
+            toolbox=truth,
+        )
         self.assertGreater(dual.anchor["accepted"], 10)
         self.assertLess(final_error(dual, truth), drift)
 

@@ -40,10 +40,18 @@ def traces(d):
     if replay and d.has("rec_tf_odom_base", "rec_slam_map"):
         out.append(("car on the day", slam_pose(s["rec_tf_odom_base"], s["rec_tf_track_odom"]), s["rec_slam_map"]))
     if d.has("tf_track_odom", "tf_odom_base", "slam_map"):
-        out.append(("slam_toolbox live" if replay else "car on the day", slam_pose(s["tf_odom_base"], s["tf_track_odom"]), s["slam_map"]))
+        out.append(
+            (
+                "slam_toolbox live" if replay else "car on the day",
+                slam_pose(s["tf_odom_base"], s["tf_track_odom"]),
+                s["slam_map"],
+            )
+        )
     if d.has("landmark_pose", "landmark_map"):
         lp = s["landmark_pose"]
-        out.append(("landmark slam", PoseSource("landmark", "", lp["t"], lp["x"], lp["y"], lp["yaw"]), s["landmark_map"]))
+        out.append(
+            ("landmark slam", PoseSource("landmark", "", lp["t"], lp["x"], lp["y"], lp["yaw"]), s["landmark_map"])
+        )
     return [(n, p, m) for n, p, m in out if p is not None]
 
 
@@ -62,18 +70,26 @@ def main():
             prefix = "rec_" if label == "car on the day" and d.has("rec_tf_track_odom") else ""
             boundaries = None
             if label != "landmark slam" and d.has(prefix + "blue_bounds", prefix + "yellow_bounds"):
-                boundaries = tuple(consistency.Maps(d.streams[prefix + c], d.streams.get(prefix + c + "_frames"))
-                                   for c in ("blue_bounds", "yellow_bounds"))
+                boundaries = tuple(
+                    consistency.Maps(d.streams[prefix + c], d.streams.get(prefix + c + "_frames"))
+                    for c in ("blue_bounds", "yellow_bounds")
+                )
             motion = None
             if d.has("ins_odom"):
                 ins = d.streams["ins_odom"]
                 motion = (ins["t"], np.hypot(ins["vx"], ins["vy"]))
-            r = consistency.summary(consistency.corridor(pose, consistency.Maps(stream), boundaries=boundaries, motion=motion))
+            r = consistency.summary(
+                consistency.corridor(pose, consistency.Maps(stream), boundaries=boundaries, motion=motion)
+            )
             results[name][label] = r
             fmt = lambda v, spec: "–" if v is None else spec.format(v)  # noqa: E731
-            print(f"{name:44s} {label:18s} {fmt(r['outside'], '{:.1%}'):>8s} {fmt(r['coverage_fraction'], '{:.1%}'):>9s} "
-                  f"{fmt(r['margin_p10_m'], '{:+.2f} m'):>10s} {r['unknown_samples']:8d}")
-    out = args.out or os.path.join(os.path.dirname(os.path.abspath(args.bags[0])), "reports", "consistency_eval_v2.json")
+            print(
+                f"{name:44s} {label:18s} {fmt(r['outside'], '{:.1%}'):>8s} {fmt(r['coverage_fraction'], '{:.1%}'):>9s} "
+                f"{fmt(r['margin_p10_m'], '{:+.2f} m'):>10s} {r['unknown_samples']:8d}"
+            )
+    out = args.out or os.path.join(
+        os.path.dirname(os.path.abspath(args.bags[0])), "reports", "consistency_eval_v2.json"
+    )
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
         json.dump(results, f, indent=2)

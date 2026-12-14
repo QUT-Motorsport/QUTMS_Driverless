@@ -6,7 +6,9 @@
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import copy
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -14,8 +16,6 @@ import signal
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
 
 import numpy as np
 import yaml
@@ -40,8 +40,12 @@ VARIANTS = {
     # velocity without the zero-variance yaw rate
     "relay_vx_vy": lambda p: {**p, "twist0": "imu/body_twist", "twist0_config": TWIST[:11] + [False] + TWIST[12:]},
     # yaw and velocity without the ins position updates
-    "relay_yaw_velocity": lambda p: {**p, "twist0": "imu/body_twist", "twist0_config": TWIST[:11] + [False] + TWIST[12:],
-                                      "odom0_config": [False]*5 + [True] + [False]*9},
+    "relay_yaw_velocity": lambda p: {
+        **p,
+        "twist0": "imu/body_twist",
+        "twist0_config": TWIST[:11] + [False] + TWIST[12:],
+        "odom0_config": [False] * 5 + [True] + [False] * 9,
+    },
     # no sideways speed
     "relay_vx_wz": lambda p: {**p, "twist0": "imu/body_twist", "twist0_config": TWIST[:7] + [False] + TWIST[8:]},
 }
@@ -62,9 +66,10 @@ def write_variant(name, out_dir, cfg=None, output_name=None):
 def wait_ready(domain, procs, relay, start_time, timeout=40):
     """wait for the filter and recorder to connect"""
     import rclpy
-    from rosgraph_msgs.msg import Clock
     from rclpy.context import Context
     from rclpy.executors import SingleThreadedExecutor
+
+    from rosgraph_msgs.msg import Clock
 
     context = Context()
     rclpy.init(context=context, domain_id=domain)
@@ -81,9 +86,11 @@ def wait_ready(domain, procs, relay, start_time, timeout=40):
             clock_pub.publish(clock)
             if any(p.poll() is not None for p in procs):
                 raise RuntimeError("a replay process exited; see run logs")
-            ready = (node.count_subscribers("/imu/odometry") >= 2
-                     and node.count_publishers("/ekf/odometry/filtered") >= 1
-                     and node.count_subscribers("/ekf/odometry/filtered") >= 1)
+            ready = (
+                node.count_subscribers("/imu/odometry") >= 2
+                and node.count_publishers("/ekf/odometry/filtered") >= 1
+                and node.count_subscribers("/ekf/odometry/filtered") >= 1
+            )
             if relay:
                 ready = ready and node.count_subscribers("/imu/body_twist") >= 1
             if ready:
@@ -104,8 +111,22 @@ def run_variant(bag, params_file, out, rate, domain):
     commands = [
         ("urdf", ["ros2", "launch", "vehicle_urdf", "robot_description.launch.py", "display_car:=false"]),
         ("relay", ["ros2", "run", "nav_bringup", "ins_twist_relay_node.py", *sim]),
-        ("ekf", ["ros2", "run", "robot_localization", "ekf_node", *sim, "--params-file", params_file,
-                 "-r", "__node:=odom_filter_node", "-r", "odometry/filtered:=/ekf/odometry/filtered"]),
+        (
+            "ekf",
+            [
+                "ros2",
+                "run",
+                "robot_localization",
+                "ekf_node",
+                *sim,
+                "--params-file",
+                params_file,
+                "-r",
+                "__node:=odom_filter_node",
+                "-r",
+                "odometry/filtered:=/ekf/odometry/filtered",
+            ],
+        ),
         ("record", ["ros2", "bag", "record", "--use-sim-time", "-s", "mcap", "-o", out, "/ekf/odometry/filtered"]),
     ]
     procs, logs = [], []
@@ -113,17 +134,35 @@ def run_variant(bag, params_file, out, rate, domain):
         for name, command in commands:
             log = open(out + "_" + name + ".log", "w")
             logs.append(log)
-            procs.append(subprocess.Popen(command, env=env, stdout=log, stderr=subprocess.STDOUT,
-                                          start_new_session=True))
+            procs.append(
+                subprocess.Popen(command, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+            )
         import rosbag2_py
+
         metadata = rosbag2_py.Info().read_metadata(bag, "mcap" if bag.endswith(".mcap") else "")
         start_time = metadata.starting_time.nanoseconds * 1e-9 - 1
         wait_ready(domain, procs, params["twist0"] == "imu/body_twist", start_time)
         with open(out + "_play.log", "w") as log:
             subprocess.run(
-                ["ros2", "bag", "play", bag, "--clock", "200", "--rate", str(rate), "--disable-keyboard-controls",
-                 "--topics", "/imu/odometry", "/imu/velocity", "/imu/data"],
-                env=env, stdout=log, stderr=subprocess.STDOUT, check=True,
+                [
+                    "ros2",
+                    "bag",
+                    "play",
+                    bag,
+                    "--clock",
+                    "200",
+                    "--rate",
+                    str(rate),
+                    "--disable-keyboard-controls",
+                    "--topics",
+                    "/imu/odometry",
+                    "/imu/velocity",
+                    "/imu/data",
+                ],
+                env=env,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                check=True,
             )
         if any(p.poll() is not None for p in procs):
             raise RuntimeError("a replay process exited during playback; see run logs")
@@ -172,7 +211,11 @@ def score(run, ref, cones, window=None):
     lags = np.arange(-1.0, 1.01, 0.01)
     lag = None
     if moving.any():
-        lag = float(lags[np.argmin([np.mean(np.abs(np.interp(tt[moving] - s, o["t"], ins_speed) - speed[moving])) for s in lags])])
+        lag = float(
+            lags[
+                np.argmin([np.mean(np.abs(np.interp(tt[moving] - s, o["t"], ins_speed) - speed[moving])) for s in lags])
+            ]
+        )
     px, py = np.interp(tt, e["t"], e["x"]), np.interp(tt, e["t"], e["y"])
     second = np.hypot(np.diff(px, 2), np.diff(py, 2))
     second = second[covered[:-2] & covered[1:-1] & covered[2:]]
@@ -184,13 +227,15 @@ def score(run, ref, cones, window=None):
     if cones is not None:
         cones = cones.subset((cones.t >= lo + 1) & (cones.t <= hi - 1))
         ins_pose = PoseSource("ins", "ins", o["t"], o["x"], o["y"], o["yaw"])
-        spread_data, _ = cone_map.compare_sources(cones, {"ins": ins_pose, "ekf": pose}, reference="ins", common_coverage=True)
+        spread_data, _ = cone_map.compare_sources(
+            cones, {"ins": ins_pose, "ekf": pose}, reference="ins", common_coverage=True
+        )
         spread = spread_data["ekf"]["local_m"]
         association = 1 - spread_data["ekf"]["unassociated_fraction"]
     gnss_diff, gnss_n = None, 0
     if ref.has("sbg_gps_vel"):
         g = ref.streams["sbg_gps_vel"]
-        valid = ((g["status"] == 0) & (g["type"] >= 2) & (g["t"] >= lo) & (g["t"] <= hi))
+        valid = (g["status"] == 0) & (g["type"] >= 2) & (g["t"] >= lo) & (g["t"] <= hi)
         gt = g["t"][valid]
         if len(gt):
             gi = np.clip(np.searchsorted(e["t"], gt), 1, len(e["t"]) - 1)
@@ -251,7 +296,11 @@ def main():
         name, n = job
         label = name if args.repeats == 1 else f"{name}_{n}"
         run = os.path.join(args.score_only or out_dir, "run_" + label)
-        params_file = os.path.join(args.score_only, f"ekf_{label}.yaml") if args.score_only else write_variant(name, out_dir, cfg, label)
+        params_file = (
+            os.path.join(args.score_only, f"ekf_{label}.yaml")
+            if args.score_only
+            else write_variant(name, out_dir, cfg, label)
+        )
         with open(params_file, "rb") as f:
             raw_params = f.read()
         saved = yaml.safe_load(raw_params)["odom_filter_node"]["ros__parameters"]
@@ -259,9 +308,19 @@ def main():
             print(f"running {label} at {args.rate}x...", flush=True)
             run_variant(bag, params_file, run, args.rate, args.domain + jobs.index(job))
         result = score(run, ref, cones)
-        result.update({"run": os.path.abspath(run), "config_sha256": hashlib.sha256(raw_params).hexdigest(),
-                       "twist0": saved["twist0"], "twist0_config": saved["twist0_config"], "playback_rate": args.rate if not args.score_only else None})
-        print(f"{label}: {result['rate_hz']:.1f} Hz, INS speed difference p95 {result['ins_speed_difference_p95_mps']}, cone spread {result['cone_spread_cm']} cm", flush=True)
+        result.update(
+            {
+                "run": os.path.abspath(run),
+                "config_sha256": hashlib.sha256(raw_params).hexdigest(),
+                "twist0": saved["twist0"],
+                "twist0_config": saved["twist0_config"],
+                "playback_rate": args.rate if not args.score_only else None,
+            }
+        )
+        print(
+            f"{label}: {result['rate_hz']:.1f} Hz, INS speed difference p95 {result['ins_speed_difference_p95_mps']}, cone spread {result['cone_spread_cm']} cm",
+            flush=True,
+        )
         return label, result
 
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:

@@ -12,12 +12,12 @@ import sys
 import time
 
 import numpy as np
+from tf2_ros import Buffer, StaticTransformBroadcaster, TransformBroadcaster, TransformException, TransformListener
 
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.time import Time
-from tf2_ros import Buffer, StaticTransformBroadcaster, TransformBroadcaster, TransformException, TransformListener
 
 from driverless_msgs.msg import Cone, ConeDetectionStamped
 from geometry_msgs.msg import Point, PoseStamped, TransformStamped, Vector3Stamped
@@ -174,7 +174,9 @@ class LandmarkSlamNode(Node):
             return
         try:
             tr = self.tf_buffer.lookup_transform(
-                self.get_parameter("compare_frame").value, self.get_parameter("base_frame").value, Time.from_msg(to_msg_time(t))
+                self.get_parameter("compare_frame").value,
+                self.get_parameter("base_frame").value,
+                Time.from_msg(to_msg_time(t)),
             )
             q = tr.transform.rotation
             ref = (tr.transform.translation.x, tr.transform.translation.y, quat_yaw(q))

@@ -74,7 +74,9 @@ def fit(cmd_t, cmd, achieved, start: SteeringModel = SteeringModel(), window=Non
 
     def cost(v):
         m = SteeringModel(**dict(zip(FIT_NAMES, v)))
-        penalty = sum(max(0.0, lo - getattr(m, k)) ** 2 + max(0.0, getattr(m, k) - hi) ** 2 for k, (lo, hi) in BOUNDS.items())
+        penalty = sum(
+            max(0.0, lo - getattr(m, k)) ** 2 + max(0.0, getattr(m, k) - hi) ** 2 for k, (lo, hi) in BOUNDS.items()
+        )
         return float(np.mean((simulate(m, cmd_t, cmd, t) - kappa) ** 2)) + 1e3 * penalty
 
     best = None
