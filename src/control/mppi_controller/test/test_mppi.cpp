@@ -33,7 +33,7 @@ void oval(double straight, double r, std::vector<double>& x, std::vector<double>
     }
 }
 
-}
+}  // namespace
 
 TEST(Path, Circle) {
     Path p = circle(10);

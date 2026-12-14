@@ -9,7 +9,7 @@ namespace vehicle_dynamics {
 namespace {
 const int POS[7] = {Z, PHI, THETA, ZW, ZW + 1, ZW + 2, ZW + 3};
 const int VEL[7] = {W, P, Q, ZWD, ZWD + 1, ZWD + 2, ZWD + 3};
-}
+}  // namespace
 
 WheelRates wheel_rates(const Model& m, int axle, double s, double ds, double dv) {
     auto q = [&](double sl, double sr, double vl, double vr) {
@@ -115,4 +115,4 @@ StepSteer step_steer(const Model& m, double speed, double rack, double duration,
     return sum;
 }
 
-}
+}  // namespace vehicle_dynamics

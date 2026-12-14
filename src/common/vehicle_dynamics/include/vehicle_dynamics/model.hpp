@@ -117,4 +117,4 @@ class Model {
 
 Model load(const std::string& vehicle = "", const std::string& tyre_dir = "");
 
-}
+}  // namespace vehicle_dynamics

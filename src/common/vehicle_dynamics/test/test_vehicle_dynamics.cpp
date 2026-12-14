@@ -26,7 +26,7 @@ const Model& model() {
 #define NEEDS_TYRES() \
     if (!std::getenv("QUTMS_TYRE_DIR")) GTEST_SKIP() << "QUTMS_TYRE_DIR not set"
 
-}
+}  // namespace
 
 TEST(Car, LayersAndDerivedGeometry) {
     YAML::Node c = car();

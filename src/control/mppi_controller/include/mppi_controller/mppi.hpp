@@ -1,9 +1,9 @@
 // MPPI on the 15 dof vehicle model
 #pragma once
 
+#include <limits>
 #include <memory>
 #include <string>
-#include <limits>
 #include <vector>
 
 #include "mppi_controller/path.hpp"
@@ -15,16 +15,16 @@ namespace vd = vehicle_dynamics;
 
 struct Params {
     int samples = 256;
-    double horizon = 1.5;        // s
-    double knot_dt = 0.05;       // s
-    double model_dt = 0.005;     // s
-    double model_dt_fast = 0.01; // s
-    double fast_speed = 6.0;     // m/s
-    double cost_dt = 0.01;       // s
-    int threads = 0;             // 0 uses all but one core
+    double horizon = 1.5;         // s
+    double knot_dt = 0.05;        // s
+    double model_dt = 0.005;      // s
+    double model_dt_fast = 0.01;  // s
+    double fast_speed = 6.0;      // m/s
+    double cost_dt = 0.01;        // s
+    int threads = 0;              // 0 uses all but one core
     unsigned seed = 1;
-    double rack_sigma = 0.004;   // m
-    double noise_speed = 8.0;    // m/s, less noise above this
+    double rack_sigma = 0.004;  // m
+    double noise_speed = 8.0;   // m/s, less noise above this
     double drive_sigma = 0.4;
     double noise_smoothing = 0.6;
     double ess_fraction = 0.1;
@@ -42,28 +42,28 @@ struct Params {
     double rack_rate = 0.15;  // m/s
     double max_speed = 20.0;  // m/s
 
-    double half_width = 1.5;      // m
-    double car_half_width = 0.8;  // m
-    double boundary_margin = 0.3; // m
-    double margin_per_speed = 0.02; // m per m/s
-    double crash_margin = 0.0;    // m
-    double w_drift_speed = 10.0;    // per m per (m/s)2
+    double half_width = 1.5;         // m
+    double car_half_width = 0.8;     // m
+    double boundary_margin = 0.3;    // m
+    double margin_per_speed = 0.02;  // m per m/s
+    double crash_margin = 0.0;       // m
+    double w_drift_speed = 10.0;     // per m per (m/s)2
     double recover_gain = 1.5;
-    double recover_min_speed = 3.0; // m/s
-    double escape_margin = 0.3;     // m
+    double recover_min_speed = 3.0;  // m/s
+    double escape_margin = 0.3;      // m
     // full brake at the edge
     int emergency_stop = 1;
     double emergency_time = 0.6;
-    double stranded = 2.0;        // m
-    double lat_accel = 11.0;      // m/s2
-    double brake_decel = 10.0;    // m/s2
+    double stranded = 2.0;      // m
+    double lat_accel = 11.0;    // m/s2
+    double brake_decel = 10.0;  // m/s2
 
-    double w_progress = 10.0;        // per m
-    double w_lateral = 0.5;          // per m2 s
-    double w_boundary = 2000.0;      // per m2 s
-    double w_sideslip = 200.0;       // per rad2 s
-    double max_sideslip = 0.08;      // rad
-    double w_speed = 10.0;           // per (m/s)2 s
+    double w_progress = 10.0;    // per m
+    double w_lateral = 0.5;      // per m2 s
+    double w_boundary = 2000.0;  // per m2 s
+    double w_sideslip = 200.0;   // per rad2 s
+    double max_sideslip = 0.08;  // rad
+    double w_speed = 10.0;       // per (m/s)2 s
     // m past the end of the known track, below 0 is off
     double stop_beyond = -1;
     double w_terminal_speed = 20.0;  // per (m/s)2
@@ -97,7 +97,7 @@ struct Stats {
     bool fallback = false;     // used the best sample, not the average
     bool policy_best = false;  // best sample was pure pursuit
     bool plan_crashed = false;
-    double plan_crash_time = 0; // s
+    double plan_crash_time = 0;  // s
     bool recovering = false;
     bool emergency = false;
 };
@@ -143,8 +143,8 @@ class Controller {
     vd::State initial_state(const Measurement& m, double elapsed) const;
     void constrain(Knot* v) const;
     // returns the knot it crashed in plus one, 0 if it did not
-    double rollout(const vd::State& x0, Knot* v, Scratch& w, PlanPoint* traj, vd::State* states, int hint,
-                   int& crashed, double policy = -1, bool cull = false) const;
+    double rollout(const vd::State& x0, Knot* v, Scratch& w, PlanPoint* traj, vd::State* states, int hint, int& crashed,
+                   double policy = -1, bool cull = false) const;
     void pursue(const vd::State& x, double s, double drift, double scale, Knot* v, int k) const;
     double edge_at(const Projection& pr) const;
     void shift(double elapsed);
@@ -179,4 +179,4 @@ class Controller {
     Stats stats_;
 };
 
-}
+}  // namespace mppi_controller

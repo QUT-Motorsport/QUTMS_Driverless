@@ -86,9 +86,8 @@ struct Side {
     std::vector<int> cone;
 };
 
-void fit_edges(const Path& p, const Stations& st, const Cones& cones, const CorridorOptions& o,
-               std::vector<double>& wl, std::vector<double>& wr, std::vector<int>* inside, std::vector<int>* outside,
-               bool limit) {
+void fit_edges(const Path& p, const Stations& st, const Cones& cones, const CorridorOptions& o, std::vector<double>& wl,
+               std::vector<double>& wr, std::vector<int>* inside, std::vector<int>* outside, bool limit) {
     Side sides[2];
     for (size_t i = 0; i < cones.size(); i++) {
         Projection pr = p.project(cones[i][0], cones[i][1]);
@@ -134,7 +133,7 @@ void fit_edges(const Path& p, const Stations& st, const Cones& cones, const Corr
 
 double wrap(double a) { return std::atan2(std::sin(a), std::cos(a)); }
 
-}
+}  // namespace
 
 Corridor build_corridor(const Path& centre, const Cones& cones, const CorridorOptions& o, const ConeCov& cov) {
     Corridor out;
@@ -185,13 +184,15 @@ Corridor build_corridor(const Path& centre, const Cones& cones, const CorridorOp
             if (std::abs(pr.e) > o.max_offset) continue;
             double nx, ny;
             p.normal(pr.s, nx, ny);
-            const double sd = std::sqrt(std::max(0.0, nx * nx * cov[i][0] + 2 * nx * ny * cov[i][1] + ny * ny * cov[i][2]));
+            const double sd =
+                std::sqrt(std::max(0.0, nx * nx * cov[i][0] + 2 * nx * ny * cov[i][1] + ny * ny * cov[i][2]));
             auto& w = pr.e >= 0 ? wl : wr;
             auto& sg = pr.e >= 0 ? sl : sr;
             for (int j = 0; j < n; j++) {
                 double ds = std::abs(st.s[j] - pr.s);
                 if (st.closed) ds = std::min(ds, L - ds);
-                if (ds <= o.window && std::abs(std::abs(pr.e) - o.cone_radius - w[j]) < o.line_tol) sg[j] = std::max(sg[j], sd);
+                if (ds <= o.window && std::abs(std::abs(pr.e) - o.cone_radius - w[j]) < o.line_tol)
+                    sg[j] = std::max(sg[j], sd);
             }
         }
         for (int j = 0; j < n; j++) {
@@ -228,7 +229,9 @@ std::vector<std::array<int, 3>> delaunay(const Cones& p) {
     const int n = static_cast<int>(p.size());
     std::vector<std::array<double, 2>> q(p.begin(), p.end());
     double lo_x = 1e18, lo_y = 1e18, hi_x = -1e18, hi_y = -1e18;
-    for (const auto& c : q) lo_x = std::min(lo_x, c[0]), lo_y = std::min(lo_y, c[1]), hi_x = std::max(hi_x, c[0]), hi_y = std::max(hi_y, c[1]);
+    for (const auto& c : q)
+        lo_x = std::min(lo_x, c[0]), lo_y = std::min(lo_y, c[1]), hi_x = std::max(hi_x, c[0]),
+        hi_y = std::max(hi_y, c[1]);
     double mx = 0.5 * (lo_x + hi_x), my = 0.5 * (lo_y + hi_y), d = std::max({hi_x - lo_x, hi_y - lo_y, 1.0}) * 20;
     q.push_back({mx - d, my - d});
     q.push_back({mx + d, my - d});
@@ -276,7 +279,7 @@ std::vector<std::array<int, 3>> delaunay(const Cones& p) {
     return out;
 }
 
-}
+}  // namespace
 
 Path trace_centre(const Cones& raw, double x0, double y0, double h0, const TraceOptions& o, double spacing) {
     Cones cones;
@@ -398,7 +401,10 @@ Path trace_centre(const Cones& raw, double x0, double y0, double h0, const Trace
     if (done.empty()) return Path();
     const Chain* best = nullptr;
     for (const auto& c : done) {
-        if (!best) { best = &c; continue; }
+        if (!best) {
+            best = &c;
+            continue;
+        }
         if (c.loop != best->loop) {
             if (c.loop && c.cost / c.length < 0.5) best = &c;
             continue;
@@ -428,4 +434,4 @@ Path trace_centre(const Cones& raw, double x0, double y0, double h0, const Trace
     return p;
 }
 
-}
+}  // namespace mppi_controller

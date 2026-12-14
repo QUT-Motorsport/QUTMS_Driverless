@@ -110,7 +110,7 @@ std::vector<double> linspace(double a, double b, int n) {
     return v;
 }
 
-}
+}  // namespace
 
 Vec3 point(const YAML::Node& hp, const std::string& key) {
     const YAML::Node p = hp[key];
@@ -297,7 +297,7 @@ CornerTable corner_table(const Corner& c, const std::vector<double>& z, const st
     return t;
 }
 
-}
+}  // namespace
 
 Tables build_tables(const YAML::Node& car, double zmin, double zmax, double dz, int n_rack) {
     const YAML::Node hp = car["hardpoints"];
@@ -347,4 +347,4 @@ Tables build_tables(const YAML::Node& car, double zmin, double zmax, double dz, 
     return out;
 }
 
-}
+}  // namespace vehicle_dynamics

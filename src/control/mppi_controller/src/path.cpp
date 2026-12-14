@@ -195,4 +195,4 @@ double Path::width(const std::vector<double>& w, double s) const {
 
 double Path::curvature(double s) const { return curvature_.empty() ? 0.0 : curvature_[index(s)]; }
 
-}
+}  // namespace mppi_controller

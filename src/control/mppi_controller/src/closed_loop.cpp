@@ -128,4 +128,4 @@ ClosedLoopResult run_closed_loop(const vd::Model& plant, Controller& ctl, const 
     return res;
 }
 
-}
+}  // namespace mppi_controller

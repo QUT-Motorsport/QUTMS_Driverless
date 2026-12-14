@@ -10,9 +10,9 @@ import os
 import sys
 
 import numpy as np
+import rosbag2_py
 import yaml
 
-import rosbag2_py
 from rclpy.serialization import deserialize_message
 from rosidl_runtime_py.utilities import get_message
 
@@ -78,16 +78,18 @@ def runs(d, min_speed, settle):
         before = cmd[(cmd[:, 0] < span[0]) & (np.abs(cmd[:, 1] - np.median(c)) > 1e-6), 1] if len(c) else []
         sel = ok & (run_id == r)
         k = gyro[sel, 1] / v[sel]
-        out.append({
-            "run": int(r) + 1,
-            "command": float(np.median(c)) if len(c) else None,
-            "previous_command": float(before[-1]) if len(before) else None,
-            "stepper": float(np.median(s)) if len(s) else None,
-            "samples": int(sel.sum()),
-            "distance_m": float(np.sum(v[sel] * dt[sel])),
-            "curvature": float(np.median(k)) if sel.any() else None,
-            "curvature_iqr": float(np.subtract(*np.percentile(k, [75, 25]))) if sel.sum() > 3 else None,
-        })
+        out.append(
+            {
+                "run": int(r) + 1,
+                "command": float(np.median(c)) if len(c) else None,
+                "previous_command": float(before[-1]) if len(before) else None,
+                "stepper": float(np.median(s)) if len(s) else None,
+                "samples": int(sel.sum()),
+                "distance_m": float(np.sum(v[sel] * dt[sel])),
+                "curvature": float(np.median(k)) if sel.any() else None,
+                "curvature_iqr": float(np.subtract(*np.percentile(k, [75, 25]))) if sel.sum() > 3 else None,
+            }
+        )
     return out
 
 
@@ -155,14 +157,27 @@ def centre_stepper(rows, cal):
 def plot(d, rows, cal, path):
     """each run's path coloured by steering command, and all runs from a common start"""
     import matplotlib
+
     matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
     from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
+    import matplotlib.pyplot as plt
 
     surface, text, text2, grid, muted = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df", "#c3c2b7"
-    plt.rcParams.update({"figure.facecolor": surface, "axes.facecolor": surface, "axes.edgecolor": grid,
-                         "axes.labelcolor": text2, "xtick.color": text2, "ytick.color": text2, "text.color": text,
-                         "axes.grid": True, "grid.color": grid, "grid.linewidth": 0.6, "font.size": 9})
+    plt.rcParams.update(
+        {
+            "figure.facecolor": surface,
+            "axes.facecolor": surface,
+            "axes.edgecolor": grid,
+            "axes.labelcolor": text2,
+            "xtick.color": text2,
+            "ytick.color": text2,
+            "text.color": text,
+            "axes.grid": True,
+            "grid.color": grid,
+            "grid.linewidth": 0.6,
+            "font.size": 9,
+        }
+    )
     # blue left of centre, grey at centre, red right of centre
     cmap = LinearSegmentedColormap.from_list("steer", ["#2a78d6", "#8a8984", "#e34948"])
     cmds = [r["command"] for r in rows if r["command"] is not None]
@@ -188,8 +203,14 @@ def plot(d, rows, cal, path):
         c, s = math.cos(-yaw[0]), math.sin(-yaw[0])
         lx, ly = c * (x - x[0]) - s * (y - y[0]), s * (x - x[0]) + c * (y - y[0])
         a2.plot(lx, ly, color=col, lw=2, solid_capstyle="round")
-        a2.annotate(f"{r['run']}: {r['command']:.0f}", (lx[-1], ly[-1]), xytext=(4, 0), textcoords="offset points",
-                    color=text2, fontsize=8)
+        a2.annotate(
+            f"{r['run']}: {r['command']:.0f}",
+            (lx[-1], ly[-1]),
+            xytext=(4, 0),
+            textcoords="offset points",
+            color=text2,
+            fontsize=8,
+        )
     a1.set_title("Runs as driven", loc="left", color=text)
     a1.legend(loc="best", frameon=False)
     a2.set_title("All runs from the same start, facing right", loc="left", color=text)
@@ -202,15 +223,28 @@ def plot(d, rows, cal, path):
     stopped = run[:, 1] < 0
     edges = np.flatnonzero(np.diff(np.r_[0, stopped.astype(int), 0]))
     for i, (a, b) in enumerate(zip(edges[::2], edges[1::2])):
-        a3.axvspan(run[a, 0] - t0, run[b - 1, 0] - t0, color=grid, lw=0, label="stop signal and wheel back" if i == 0 else None)
+        a3.axvspan(
+            run[a, 0] - t0, run[b - 1, 0] - t0, color=grid, lw=0, label="stop signal and wheel back" if i == 0 else None
+        )
     a3.plot(cmd[:, 0] - t0, cmd[:, 1], color=text2, lw=1.2)
     for r in rows:
         span = run[run[:, 1] == r["run"] - 1, 0]
         if len(span) and r["command"] is not None:
-            a3.plot([span[0] - t0, span[-1] - t0], [r["command"]] * 2, color=cmap(norm(r["command"])), lw=4,
-                    solid_capstyle="round")
-            a3.annotate(str(r["run"]), (span[0] - t0, r["command"]), xytext=(0, 5), textcoords="offset points",
-                        color=text2, fontsize=8)
+            a3.plot(
+                [span[0] - t0, span[-1] - t0],
+                [r["command"]] * 2,
+                color=cmap(norm(r["command"])),
+                lw=4,
+                solid_capstyle="round",
+            )
+            a3.annotate(
+                str(r["run"]),
+                (span[0] - t0, r["command"]),
+                xytext=(0, 5),
+                textcoords="offset points",
+                color=text2,
+                fontsize=8,
+            )
     a3.axhline(c0, color=text, lw=0.8, ls=":")
     a3.set_title("Steering command over time: runs coloured, stop signal lock between them", loc="left", color=text)
     a3.set_xlabel("time (s)")
@@ -220,8 +254,13 @@ def plot(d, rows, cal, path):
     bar = fig.colorbar(sm, ax=[a1, a2], shrink=0.8, pad=0.02)
     bar.set_label("steering command (grey = fitted centre)")
     bar.ax.axhline(c0, color=text, lw=1)
-    fig.suptitle(f"Steering calibration: centre {c0:.1f}, gain {cal['gain_curvature_per_command']:.5f} 1/m per command, "
-                 f"slack {cal['slack_command']:.1f}", x=0.02, ha="left", color=text)
+    fig.suptitle(
+        f"Steering calibration: centre {c0:.1f}, gain {cal['gain_curvature_per_command']:.5f} 1/m per command, "
+        f"slack {cal['slack_command']:.1f}",
+        x=0.02,
+        ha="left",
+        color=text,
+    )
     fig.savefig(path, dpi=130, bbox_inches="tight")
     print(f"wrote {path}")
 
@@ -243,14 +282,20 @@ def main():
     cal["centre_stepper"] = centre_stepper(rows, cal)
     checks = repeat_check(rows, cal)
 
-    print(f"{'run':>4} {'command':>8} {'stepper':>8} {'samples':>8} {'dist m':>7} {'curv 1/m':>9} {'resid':>7} {'dir':>4}")
+    print(
+        f"{'run':>4} {'command':>8} {'stepper':>8} {'samples':>8} {'dist m':>7} {'curv 1/m':>9} {'resid':>7} {'dir':>4}"
+    )
     for r in rows:
         fmt = lambda v, f: "-" if v is None else format(v, f)
-        print(f"{r['run']:>4} {fmt(r['command'], '.0f'):>8} {fmt(r['stepper'], '.0f'):>8} {r['samples']:>8} "
-              f"{r['distance_m']:>7.1f} {fmt(r['curvature'], '.4f'):>9} {fmt(r.get('residual'), '.4f'):>7} {r.get('approach', 0):>4}"
-              f"{'' if r.get('in_fit', True) else '  (outside fit)'}")
-    print(f"\ncentre: {cal['centre_command']:.1f} command"
-          + (f", stepper {cal['centre_stepper']:.0f}" if cal["centre_stepper"] is not None else ""))
+        print(
+            f"{r['run']:>4} {fmt(r['command'], '.0f'):>8} {fmt(r['stepper'], '.0f'):>8} {r['samples']:>8} "
+            f"{r['distance_m']:>7.1f} {fmt(r['curvature'], '.4f'):>9} {fmt(r.get('residual'), '.4f'):>7} {r.get('approach', 0):>4}"
+            f"{'' if r.get('in_fit', True) else '  (outside fit)'}"
+        )
+    print(
+        f"\ncentre: {cal['centre_command']:.1f} command"
+        + (f", stepper {cal['centre_stepper']:.0f}" if cal["centre_stepper"] is not None else "")
+    )
     print(f"gain: {cal['gain_curvature_per_command']:.5f} 1/m per command")
     print(f"slack: {cal['slack_command']:.1f} command")
     print(f"fit rms: {cal['fit_rms_curvature']:.4f} 1/m over {cal['fit_runs']} runs")
@@ -259,7 +304,11 @@ def main():
 
     out = args.out or os.path.join(os.path.dirname(os.path.abspath(args.bag.rstrip("/"))), "steering_calibration.yaml")
     with open(out, "w") as f:
-        yaml.safe_dump({"bag": os.path.abspath(args.bag), "calibration": cal, "repeat_checks": checks, "runs": rows}, f, sort_keys=False)
+        yaml.safe_dump(
+            {"bag": os.path.abspath(args.bag), "calibration": cal, "repeat_checks": checks, "runs": rows},
+            f,
+            sort_keys=False,
+        )
     print(f"\nwrote {out}")
     if args.plot is not None:
         plot(d, rows, cal, args.plot or os.path.splitext(out)[0] + ".png")

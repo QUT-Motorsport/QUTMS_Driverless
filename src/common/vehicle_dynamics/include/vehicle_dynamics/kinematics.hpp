@@ -83,4 +83,4 @@ inline double heading(double nx, double ny, bool left) { return left ? std::atan
 
 Tables build_tables(const YAML::Node& car, double zmin = -60, double zmax = 70, double dz = 2.5, int n_rack = 21);
 
-}
+}  // namespace vehicle_dynamics
