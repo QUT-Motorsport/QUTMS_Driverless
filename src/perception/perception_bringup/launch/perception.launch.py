@@ -73,7 +73,7 @@ def generate_launch_description():
                 parameters=[pointcloud_to_laserscan_params_file],
                 remappings=[("cloud_in", "/lidar/cone_points"), ("scan", "/lidar/converted_2D_scan")],
                 extra_arguments=[{"use_intra_process_comms": True}],
-            )
+            ),
         ],
         output="both",
     )
@@ -88,7 +88,6 @@ def generate_launch_description():
         output="screen",
         parameters=[lidar_detection_params_file],
     )
-
 
     return LaunchDescription(
         [

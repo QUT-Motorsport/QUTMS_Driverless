@@ -7,7 +7,6 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from slam_gridmap.cone_map_core import ConeMapCore  # noqa: E402
 
-
 SHORT = 0.04  # m
 
 
