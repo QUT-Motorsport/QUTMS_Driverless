@@ -27,7 +27,7 @@ double left_share(double r, double n) {
     return std::pow(std::max(0.0, 1 - std::pow(r, n)), 1 / n);
 }
 
-}
+}  // namespace
 
 TirFile read_tir(const std::string& path) {
     std::ifstream in(path);
@@ -324,4 +324,4 @@ void Tyre::vehicle_forces(bool left, double kappa, double alpha, double camber, 
     }
 }
 
-}
+}  // namespace vehicle_dynamics

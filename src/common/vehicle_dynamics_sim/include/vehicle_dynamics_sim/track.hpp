@@ -112,4 +112,4 @@ struct Track {
     }
 };
 
-}
+}  // namespace vehicle_dynamics_sim

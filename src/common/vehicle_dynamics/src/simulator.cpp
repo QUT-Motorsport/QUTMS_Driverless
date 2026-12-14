@@ -33,4 +33,4 @@ Outputs Simulator::outputs(const State& x, const Controls& c) const {
     return o;
 }
 
-}
+}  // namespace vehicle_dynamics

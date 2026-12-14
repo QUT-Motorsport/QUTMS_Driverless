@@ -79,4 +79,4 @@ class Tyre {
     double find_kappa_ref() const;
 };
 
-}
+}  // namespace vehicle_dynamics

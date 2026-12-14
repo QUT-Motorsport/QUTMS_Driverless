@@ -18,7 +18,24 @@ from std_srvs.srv import Trigger
 
 from vehicle_bringup.shutdown_node_class import ShutdownNode
 
-DEFAULT_ANGLES = [-20.0, -10.0, -30.0, 0.0, -40.0, -15.0, -25.0, -5.0, -35.0, 20.0, -60.0, 40.0, -80.0, 60.0, 80.0, -10.0]
+DEFAULT_ANGLES = [
+    -20.0,
+    -10.0,
+    -30.0,
+    0.0,
+    -40.0,
+    -15.0,
+    -25.0,
+    -5.0,
+    -35.0,
+    20.0,
+    -60.0,
+    40.0,
+    -80.0,
+    60.0,
+    80.0,
+    -10.0,
+]
 
 
 class SteeringCalibration(ShutdownNode):
@@ -77,9 +94,7 @@ class SteeringCalibration(ShutdownNode):
                 self.distance += v * max(0.0, t - self.last_odom)
             if self.distance >= self.run_distance:
                 self.measuring = False
-                self.get_logger().info(
-                    f"Run {self.run + 1} done, stop and wheel back, then call /calibration/next"
-                )
+                self.get_logger().info(f"Run {self.run + 1} done, stop and wheel back, then call /calibration/next")
         self.last_odom = t
 
     def next_callback(self, request, response):

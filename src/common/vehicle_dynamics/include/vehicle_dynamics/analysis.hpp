@@ -25,4 +25,4 @@ struct StepSteer {
 StepSteer step_steer(const Model& m, double speed = 50 / 3.6, double rack = 0.006, double duration = 3.5,
                      double dt = 0.001, double settle = 1.0, double ramp = 0.15);
 
-}
+}  // namespace vehicle_dynamics

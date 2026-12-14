@@ -97,12 +97,24 @@ inline std::vector<Point> corrupt(Track& map, const Track& truth, const MapError
         for (int j = 0; j < n; j++) {
             double t = j - 0.5 * (n - 1);
             switch (kind) {
-                case 0: add(f, 0.8 * gauss(rng), out + 0.8 * std::abs(gauss(rng))); break;
-                case 1: add(f, gap * t, out + 0.15 * t * t); break;
-                case 2: add(f, gap * t, out + 0.1 * gauss(rng)); break;
-                case 3: add(f, 0.2 * gauss(rng), 0.4 + gap * 0.6 * j); break;
-                case 4: add(f, gap * t, out + 0.5 * gap * j); break;
-                default: add(f, gap * t, out + (j % 2 ? 0.9 : 0.0)); break;
+                case 0:
+                    add(f, 0.8 * gauss(rng), out + 0.8 * std::abs(gauss(rng)));
+                    break;
+                case 1:
+                    add(f, gap * t, out + 0.15 * t * t);
+                    break;
+                case 2:
+                    add(f, gap * t, out + 0.1 * gauss(rng));
+                    break;
+                case 3:
+                    add(f, 0.2 * gauss(rng), 0.4 + gap * 0.6 * j);
+                    break;
+                case 4:
+                    add(f, gap * t, out + 0.5 * gap * j);
+                    break;
+                default:
+                    add(f, gap * t, out + (j % 2 ? 0.9 : 0.0));
+                    break;
             }
         }
     }
@@ -143,4 +155,4 @@ inline std::vector<Point> corrupt(Track& map, const Track& truth, const MapError
     return fakes;
 }
 
-}
+}  // namespace vehicle_dynamics_sim

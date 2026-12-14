@@ -54,13 +54,13 @@ struct Cone {
 };
 
 struct Hit {
-    double t = 0;       // m
-    double cos_i = 1;   // cosine of incidence angle
-    double rho = 0;     // reflectance
+    double t = 0;      // m
+    double cos_i = 1;  // cosine of incidence angle
+    double rho = 0;    // reflectance
 };
 
 class Scene {
-public:
+   public:
     struct Options {
         double undulation = 1.0;
         unsigned seed = 7;
@@ -76,7 +76,7 @@ public:
     bool cast_ground(Vec3 o, Vec3 d, double t_max, Hit& hit) const;
     bool cast_cones(Vec3 o, Vec3 d, double t_min, double t_max, const int* idx, int n, Hit& hit) const;
 
-private:
+   private:
     bool cast_cone(const Cone& c, Vec3 o, Vec3 d, double t_max, Hit& hit) const;
     double cone_rho(const Cone& c, double z) const;
     double asphalt(double x, double y) const;
@@ -90,4 +90,4 @@ private:
     std::vector<float> height_;
 };
 
-}
+}  // namespace vehicle_dynamics_sim::lidar
